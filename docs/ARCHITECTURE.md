@@ -1,0 +1,37 @@
+# Architecture
+
+The React SPA owns routing and renders the local media and content modules. The Skills calendar sends a GET to `${REACT_APP_BACKEND_URL}/api/github/contributions`. FastAPI sends a fixed GraphQL query over HTTPS to `api.github.com` when GitHub is configured. The page shell also loads its approved typography from Google Fonts.
+
+## Frontend
+
+CRA 5 and CRACO 7 supply webpack, Babel, and CRA/Jest. CRACO retains the webpack-dev-server 5 adapter, the `@` source alias, and the existing watch exclusions. Tailwind 3 and PostCSS build the style sheet. `src/index.js` mounts TanStack Query and `App.js` owns routing. `Providers.jsx` sets light as the default, applies the theme class, and respects the user's motion preference. `Layout.jsx` handles navigation, the footer, page titles, scroll reset, and hash scrolling.
+
+| Path | Page |
+|---|---|
+| `/` | Home |
+| `/projects` | Projects |
+| `/projects/:slug` | BevSense, Unlink, StudySpace, Enigma Machine, MonkFish |
+| `/experience` | Experience |
+| `/skills` | Skills, including `#activity` |
+| `/education` | Education, including `#certifications` |
+| `/contact` | Contact |
+| Other paths or unknown slugs | Portfolio 404 |
+
+Structured content is in `src/content/`. Site components, home sections, and existing inline artwork live in `components/site/`, `components/home/`, and `components/art/`. Project order comes from `content/projects.js` and gallery order from `content/moments.js`.
+
+## Backend
+
+`backend/server.py` defines two application routes. `GET /api/` returns `{"message":"ok"}`. `GET /api/github/contributions` accepts a boolean `refresh` query parameter. Interactive API docs and the OpenAPI endpoint are disabled. The app has a process-local cache and uses no database.
+
+| Setting | Use |
+|---|---|
+| `REACT_APP_BACKEND_URL` | Public frontend build-time API base. A blank value means same origin. |
+| `GITHUB_USERNAME` | Validated login. Defaults to the portfolio's existing account. |
+| `GITHUB_TOKEN` | Optional server-side credential. A blank value disables upstream calls. |
+| `CORS_ORIGINS` | Comma-separated exact HTTP(S) origins. Defaults to the loopback frontend. An empty value allows same-origin use. |
+
+The API validates the GitHub calendar before publishing it. A successful fetch is fresh for 30 minutes. Manual refresh can bypass a fresh cache after five minutes. A failed attempt imposes a 60-second minimum delay, extended by GitHub's applicable retry and rate-limit reset headers. A worker coalesces concurrent requests into one upstream task. A caller's cancellation leaves the shared task running. Each attempt has a 10-second deadline. The cache uses monotonic elapsed time and exists for the lifetime of the worker.
+
+Responses have one of three statuses. `unconfigured` carries the profile link. `ok` carries the total, weeks, timestamp, and stale flag, with an optional refresh note. `error` on an empty cache carries an auth, rate-limit, or upstream category. A failed fetch with prior data returns the previous response as stale.
+
+The browser validates responses, uses a 15-second transport timeout and one transport retry, and retains a valid calendar for the visit. The disconnected and cold error states render date positions without contribution counts.

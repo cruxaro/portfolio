@@ -1,0 +1,198 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+    :root {
+        /* Brand tokens (RGB triplets for alpha support) */
+        --paper: 242 228 216;      /* #F2E4D8 beige */
+        --paper-2: 248 238 229;    /* lighter beige */
+        --ink: 42 38 38;           /* #2A2626 */
+
+        --background: 28 46% 90%;
+        --foreground: 0 5% 16%;
+        --card: 28 46% 94%;
+        --card-foreground: 0 5% 16%;
+        --popover: 28 46% 94%;
+        --popover-foreground: 0 5% 16%;
+        --primary: 41 100% 50%;
+        --primary-foreground: 0 5% 16%;
+        --secondary: 28 30% 85%;
+        --secondary-foreground: 0 5% 16%;
+        --muted: 28 30% 85%;
+        --muted-foreground: 0 4% 38%;
+        --accent: 329 64% 64%;
+        --accent-foreground: 0 5% 16%;
+        --destructive: 1 94% 62%;
+        --destructive-foreground: 0 0% 98%;
+        --border: 0 5% 16% / 0.15;
+        --input: 0 5% 16% / 0.2;
+        --ring: 41 100% 50%;
+        --radius: 1rem;
+    }
+
+    .dark {
+        --paper: 30 26 26;
+        --paper-2: 40 35 35;
+        --ink: 242 228 216;
+
+        --background: 0 7% 11%;
+        --foreground: 28 46% 90%;
+        --card: 0 6% 15%;
+        --card-foreground: 28 46% 90%;
+        --popover: 0 6% 15%;
+        --popover-foreground: 28 46% 90%;
+        --secondary: 0 6% 20%;
+        --secondary-foreground: 28 46% 90%;
+        --muted: 0 6% 20%;
+        --muted-foreground: 28 15% 70%;
+        --border: 28 46% 90% / 0.15;
+        --input: 28 46% 90% / 0.2;
+    }
+
+    * {
+        @apply border-border;
+    }
+
+    html {
+        scroll-behavior: smooth;
+    }
+
+    body {
+        @apply bg-paper text-ink font-sans antialiased;
+        transition: background-color 0.4s ease, color 0.4s ease;
+    }
+
+    ::selection {
+        background: #ffb200;
+        color: #2a2626;
+    }
+
+    :focus-visible {
+        outline: 2px solid #ffb200;
+        outline-offset: 3px;
+        border-radius: 6px;
+    }
+}
+
+@layer components {
+    .display {
+        font-family: "Fraunces", Georgia, serif;
+        font-variation-settings: "SOFT" 50, "opsz" 144;
+        font-weight: 600;
+        letter-spacing: -0.035em;
+        line-height: 0.95;
+    }
+    .display em,
+    .serif-it {
+        font-style: italic;
+        font-weight: 500;
+        letter-spacing: -0.03em;
+    }
+    .pill {
+        @apply inline-flex items-center gap-2 rounded-full px-4 py-2 font-semibold text-[15px] leading-none;
+        transition: transform 0.25s cubic-bezier(.2, .8, .2, 1), background-color 0.25s ease, color 0.25s ease;
+    }
+    .pill:hover {
+        transform: translateY(-2px);
+    }
+    .pill .pill-arrow {
+        transition: transform 0.25s cubic-bezier(.2, .8, .2, 1);
+    }
+    .pill:hover .pill-arrow {
+        transform: translateX(3px);
+    }
+    .eyebrow {
+        @apply text-xs font-semibold uppercase tracking-[0.18em];
+    }
+    .grain::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0.08;
+        mix-blend-mode: overlay;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+}
+
+@keyframes twinkle {
+    0%, 100% { opacity: 0.35; transform: scale(0.8) rotate(0deg); }
+    50% { opacity: 1; transform: scale(1.1) rotate(20deg); }
+}
+@keyframes drift {
+    0%, 100% { transform: translate3d(0, 0, 0); }
+    50% { transform: translate3d(0, -12px, 0); }
+}
+@keyframes marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+}
+.anim-twinkle { animation: twinkle 3.6s ease-in-out infinite; }
+.anim-drift { animation: drift 7s ease-in-out infinite; }
+.anim-marquee { animation: marquee 38s linear infinite; }
+.anim-orbit { animation: drift 5s ease-in-out infinite; }
+@keyframes rotor {
+    to { transform: rotate(360deg); }
+}
+.anim-rotor { animation: rotor 18s linear infinite; }
+/* MonkFish: one pawn steps to the adjacent square and back, with long holds; the eval marker barely drifts. */
+@keyframes pawn-step {
+    0%, 30% { transform: translate(0, 0); }
+    45%, 80% { transform: translate(-28px, -14px); }
+    95%, 100% { transform: translate(0, 0); }
+}
+@keyframes eval-drift {
+    0%, 30% { transform: translateY(0); }
+    45%, 80% { transform: translateY(-5px); }
+    95%, 100% { transform: translateY(0); }
+}
+.anim-pawn-step { animation: pawn-step 9s cubic-bezier(.45, 0, .2, 1) infinite; }
+.anim-eval { animation: eval-drift 9s cubic-bezier(.45, 0, .2, 1) infinite; }
+[data-anim-paused="true"] *,
+html[data-page-hidden] :is(.anim-twinkle, .anim-drift, .anim-marquee, .anim-orbit,
+    .anim-rotor, .anim-pawn-step, .anim-eval, .anim-signal) {
+    animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+    }
+}
+
+@keyframes signal {
+    0%, 100% { opacity: 0.25; }
+    40% { opacity: 1; }
+}
+.anim-signal { animation: signal 2.4s ease-in-out infinite; }
+
+/* Subtle float on selected italic headings: transform only, no weight or size change. */
+.hover-float em {
+    display: inline-block;
+    transition: transform 1.4s cubic-bezier(.22, .61, .36, 1);
+    will-change: transform;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .hover-float:hover em { transform: translateY(-3px); }
+}
+
+/* Full-bleed footer wordmark: both ends half cropped, only the top half of the letters shown. */
+.footer-wordmark {
+    height: calc(var(--wm-size) * 0.52);
+    --wm-size: 27.2vw;
+}
+.footer-wordmark-text {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    transform: translateX(-50%);
+    font-size: var(--wm-size);
+    line-height: 1;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+    opacity: 0.13;
+}

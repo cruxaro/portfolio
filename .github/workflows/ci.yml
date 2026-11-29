@@ -1,0 +1,94 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CI: 'true'
+  COREPACK_HOME: ${{ github.workspace }}/.cache/corepack
+  YARN_CACHE_FOLDER: ${{ github.workspace }}/.cache/yarn
+  PIP_CACHE_DIR: ${{ github.workspace }}/.cache/pip
+  PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.cache/browsers
+  PYTHONDONTWRITEBYTECODE: '1'
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  quality:
+    name: Build, tests, and integrity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24.14.1'
+          package-manager-cache: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13.7'
+      - name: Install locked frontend dependencies
+        working-directory: frontend
+        run: |
+          test "$(corepack yarn --version)" = "1.22.22"
+          corepack yarn install --frozen-lockfile --non-interactive
+      - name: Install hash-locked Python dependencies
+        run: |
+          python -m venv backend/.venv
+          backend/.venv/bin/python -m pip install --require-hashes -r backend/requirements.txt
+          backend/.venv/bin/python -m pip check
+      - name: Run Python tests
+        env:
+          GITHUB_TOKEN: ''
+        run: backend/.venv/bin/python -m unittest discover -s tests -v
+      - name: Lint, test, and build the frontend
+        working-directory: frontend
+        env:
+          REACT_APP_BACKEND_URL: http://127.0.0.1:8001
+        run: |
+          corepack yarn run eslint src
+          corepack yarn test --watchAll=false --runInBand
+          corepack yarn build
+      - name: Check media, resume, references, and platform independence
+        run: python scripts/check_integrity.py --build-dir frontend/build
+      - name: Install matching Chromium
+        working-directory: frontend
+        run: corepack yarn run playwright install --with-deps chromium
+      - name: Run Chromium smoke tests
+        run: bash scripts/run_browser_smoke.sh
+
+  security:
+    name: Dependency advisory policy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24.14.1'
+          package-manager-cache: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13.7'
+      - name: Audit frontend production dependencies
+        run: python scripts/audit_yarn.py --runtime-only
+      - name: Audit the full frontend dependency tree
+        run: python scripts/audit_yarn.py
+      - name: Audit the Python runtime lock
+        run: |
+          python -m venv .cache/audit-venv
+          .cache/audit-venv/bin/python -m pip install 'pip-audit==2.10.1'
+          .cache/audit-venv/bin/python -m pip_audit --strict --require-hashes --disable-pip -r backend/requirements.txt
