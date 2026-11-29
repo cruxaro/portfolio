@@ -1,0 +1,17 @@
+{
+  "origin": "https://sidbajoji.dev",
+  "image": "/og-image.jpg",
+  "routes": {
+    "/": ["Sidharth Bajoji | Software Developer, Data Engineering, Applied AI", "Sidharth Bajoji, software developer in Austin, Texas, working across backend engineering, data engineering and applied AI. Featured work includes BevSense, Unlink and StudySpace."],
+    "/projects": ["Projects | Sidharth Bajoji", "Explore Sidharth Bajoji’s software projects and collaborations, including BevSense, Unlink, StudySpace, Enigma Machine and MonkFish."],
+    "/projects/bevsense": ["BevSense case study | Sidharth Bajoji", "Read the BevSense case study on beverage inventory monitoring, data collection and the engineering choices behind the project."],
+    "/projects/unlink": ["Unlink case study | Sidharth Bajoji", "Read the Unlink case study on privacy-focused professional communities, pseudonymous profiles and the platform architecture."],
+    "/projects/studyspace": ["StudySpace case study | Sidharth Bajoji", "Explore StudySpace, a full-stack application for discovering study locations and comparing available amenities."],
+    "/projects/enigma-machine": ["Enigma Machine | Sidharth Bajoji", "Explore the collaborative Enigma Machine project, a software simulation of rotor-based encryption."],
+    "/projects/monkfish": ["MonkFish | Sidharth Bajoji", "Explore MonkFish, a collaborative chess project, and read about the project and Sidharth’s involvement."],
+    "/experience": ["Experience | Sidharth Bajoji", "Read about Sidharth Bajoji’s experience across software and data engineering."],
+    "/skills": ["Technical skills | Sidharth Bajoji", "Browse Sidharth Bajoji’s technical skills and view the live GitHub contribution calendar."],
+    "/education": ["Education & certifications | Sidharth Bajoji", "Read about Sidharth Bajoji’s Information Systems studies at Texas State University and his coursework and certifications."],
+    "/contact": ["Contact | Sidharth Bajoji", "Get in touch with Sidharth Bajoji, visit his GitHub profile or access his resume."]
+  }
+}

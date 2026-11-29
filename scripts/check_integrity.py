@@ -2,8 +2,10 @@
 
 import argparse
 import hashlib
+import json
 import re
 from pathlib import Path
+from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parents[1]
 FRONTEND = ROOT / "frontend"
@@ -12,7 +14,8 @@ RESUME = Path("resume/Sidharth_AI_ML_Resume.pdf")
 RESUME_HASH = "82337ec51a079fae36d1624d8c5bfd4d8adaa3347cddbd3d2aaadd1db3c0f032"
 PLATFORM = re.compile(
     r"emergent\.sh|emergentagent\.(?:net|com)|@emergentbase/|"
-    r"\bemergentintegrations\b|\bposthog\b|ENABLE_HEALTH_CHECK|DISABLE_EMERGENT_OVERLAY",
+    r"\bemergentintegrations\b|\bposthog\b|static\.cloudflareinsights\.com|/cdn-cgi/rum|"
+    r"ENABLE_HEALTH_CHECK|DISABLE_EMERGENT_OVERLAY",
     re.IGNORECASE,
 )
 
@@ -51,10 +54,7 @@ def check_references(approved):
         "src/components/art/Portrait.jsx": ["/img/portrait.png"],
         "src/content/projects.js": ["/brand/bevsense-logo.png", "/brand/unlink-wordmark.png"],
         "src/content/profile.js": [f"/{RESUME}"],
-        "public/index.html": [
-            'property="og:image" content="/og-image.jpg"',
-            'name="twitter:image" content="/og-image.jpg"',
-        ],
+        "src/content/seo.json": ["/og-image.jpg"],
     }
     for path, values in references.items():
         source = (FRONTEND / path).read_text()
@@ -65,6 +65,31 @@ def check_references(approved):
     } | {Path("img/portrait.png"), Path("brand/bevsense-logo.png"), Path("brand/unlink-wordmark.png"),
          Path("og-image.jpg"), RESUME}
     require(expected == approved.keys(), "Public media references and the approved manifest differ")
+
+def check_metadata(build):
+    seo = json.loads((FRONTEND / "src/content/seo.json").read_text())
+    origin = seo["origin"]
+    urls = [node.text for node in ElementTree.parse(build / "sitemap.xml").iterfind("{*}url/{*}loc")]
+    require(urls == [origin + path for path in seo["routes"]], "Sitemap URLs differ from public routes")
+    require(f"Sitemap: {origin}/sitemap.xml" in (build / "robots.txt").read_text(), "Missing sitemap discovery")
+    for route in seo["routes"]:
+        file = build / ("index.html" if route == "/" else route[1:] + ".html")
+        html = file.read_text()
+        require(html.count(f'<link rel="canonical" href="{origin + route}">') == 1, f"Invalid canonical for {route}")
+        for key in ("og:image", "twitter:image"):
+            require(f'{key}" content="{origin + seo["image"]}"' in html, f"Missing absolute preview for {route}")
+    missing = (build / "404.html").read_text()
+    require('name="robots" content="noindex, follow"' in missing and 'rel="canonical"' not in missing,
+            "404 must be noindex with no canonical")
+    home = (build / "index.html").read_text()
+    match = re.search(r'<script type="application/ld\+json" id="profile-structured-data">(.*?)</script>', home)
+    require(match, "Missing homepage structured data")
+    graph = json.loads(match[1])["@graph"]
+    types = {node["@type"]: node for node in graph}
+    require(set(types) == {"Person", "ProfilePage", "WebSite"}, "Unexpected structured data types")
+    require(types["ProfilePage"]["mainEntity"]["@id"] == types["Person"]["@id"], "ProfilePage must reference Person")
+    require(not any(key in node for node in graph for key in ("telephone", "email", "address")),
+            "Unexpected contact data in structured data")
 
 
 def check_independence(build):
@@ -77,7 +102,7 @@ def check_independence(build):
         active += [p for p in build.rglob("*") if p.suffix in {".html", ".js", ".css", ".map", ".json"}]
     for path in active:
         if path.is_file():
-            require(not PLATFORM.search(path.read_text()), f"Active Emergent or PostHog reference in {path}")
+            require(not PLATFORM.search(path.read_text()), f"Active platform or analytics reference in {path}")
 
 
 if __name__ == "__main__":
@@ -86,12 +111,14 @@ if __name__ == "__main__":
     args = parser.parse_args()
     approved = manifest()
     public_files = {p.relative_to(PUBLIC) for p in PUBLIC.rglob("*") if p.is_file()}
-    require(public_files == approved.keys() | {Path("index.html")}, "Unexpected or missing files in public media")
+    require(public_files == approved.keys() | {Path(name) for name in ("index.html", "_headers", "robots.txt")},
+            "Unexpected or missing files in public media")
     check_hashes(PUBLIC, approved)
     check_references(approved)
     if args.build_dir:
         require((args.build_dir / "index.html").is_file(), "Production build is missing index.html")
         check_hashes(args.build_dir, approved)
+        check_metadata(args.build_dir)
     check_independence(args.build_dir)
     print("Verified 28 approved media files, the resume SHA-256, local references, and platform independence"
           + (" in source and production output." if args.build_dir else " in source."))

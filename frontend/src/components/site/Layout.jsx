@@ -2,25 +2,43 @@ import { useEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { Nav } from "./Nav";
 import { Footer } from "./Footer";
-
-const TITLES = {
-  "/": "Sidharth Bajoji | Software Developer, Data Engineering, Applied AI",
-  "/projects": "Projects | Sidharth Bajoji",
-  "/projects/bevsense": "BevSense case study | Sidharth Bajoji",
-  "/projects/unlink": "Unlink case study | Sidharth Bajoji",
-  "/projects/studyspace": "StudySpace case study | Sidharth Bajoji",
-  "/projects/enigma-machine": "Enigma Machine | Sidharth Bajoji",
-  "/projects/monkfish": "MonkFish | Sidharth Bajoji",
-  "/experience": "Experience | Sidharth Bajoji",
-  "/skills": "Technical skills | Sidharth Bajoji",
-  "/education": "Education & certifications | Sidharth Bajoji",
-  "/contact": "Contact | Sidharth Bajoji",
-};
+import { homeUrl, metadataFor, profileGraph } from "@/lib/seo";
 
 const ScrollManager = () => {
   const { pathname, hash } = useLocation();
   useEffect(() => {
-    document.title = TITLES[pathname] || "Page not found | Sidharth Bajoji";
+    const { title, canonical, tags } = metadataFor(pathname);
+    document.title = title;
+    for (const [attribute, key, content] of tags) {
+      const existing = document.head.querySelector(`meta[${attribute}="${key}"]`);
+      if (content === null) {
+        existing?.remove();
+      } else {
+        const meta = existing ?? document.createElement("meta");
+        meta.setAttribute(attribute, key);
+        meta.content = content;
+        if (!existing) document.head.append(meta);
+      }
+    }
+    const existing = document.head.querySelector('link[rel="canonical"]');
+    if (canonical) {
+      const link = existing ?? document.createElement("link");
+      link.rel = "canonical";
+      link.href = canonical;
+      if (!existing) document.head.append(link);
+    } else {
+      existing?.remove();
+    }
+    const graph = document.getElementById("profile-structured-data");
+    if (canonical === homeUrl && !graph) {
+      const script = document.createElement("script");
+      script.id = "profile-structured-data";
+      script.type = "application/ld+json";
+      script.textContent = JSON.stringify(profileGraph);
+      document.head.append(script);
+    } else if (canonical !== homeUrl) {
+      graph?.remove();
+    }
   }, [pathname]);
   useEffect(() => {
     if (hash) {

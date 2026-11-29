@@ -35,7 +35,9 @@ async function smoke() {
     ctx.on("page", (page) => {
       page.on("pageerror", (error) => errors.push(error.message));
       page.on("console", (event) => {
-        if (event.type() === "error") errors.push(event.text());
+        const expected404 = routes.some(([path, id]) =>
+          id === "not-found" && event.location().url === BASE + path) && /status of 404/.test(event.text());
+        if (event.type() === "error" && !expected404) errors.push(event.text());
       });
     });
     ctx.on("request", (request) => hosts.add(new URL(request.url()).hostname));
@@ -43,12 +45,17 @@ async function smoke() {
       const url = new URL(route.request().url());
       return allowedHosts.has(url.hostname) ? route.continue() : route.abort();
     });
+    await ctx.addInitScript(() => {
+      window.policyViolations = [];
+      addEventListener("securitypolicyviolation", (event) => window.policyViolations.push(event.effectiveDirective));
+    });
     return ctx;
   }
 
   async function visit(page, pathname, testId) {
     const response = await page.goto(BASE + pathname);
-    assert.equal(response.status(), 200, pathname);
+    assert.equal(response.status(), testId === "not-found" ? 404 : 200, pathname);
+    assert.match(response.headers()["content-security-policy"], /frame-ancestors 'none'/);
     await page.getByTestId(testId).waitFor();
     const families = await page.evaluate(async () => {
       await document.fonts.ready;
@@ -57,6 +64,13 @@ async function smoke() {
     assert.ok(["Bricolage Grotesque", "Fraunces", "Hanken Grotesk"].every((name) => families.includes(name)),
       `Approved fonts did not load for ${pathname}`);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, pathname);
+    assert.deepEqual(await page.evaluate(() => window.policyViolations), [], pathname);
+    if (pathname === "/") {
+      const inline = await page.locator("script:not([src]):not([type])").allTextContents();
+      assert.equal(inline.length, 1, "Expected only the theme bootstrap as executable inline script");
+      const hash = createHash("sha256").update(inline[0]).digest("base64");
+      assert.ok(response.headers()["content-security-policy"].includes(`'sha256-${hash}'`));
+    }
   }
 
   async function check(name, fn) {
@@ -80,7 +94,7 @@ async function smoke() {
             console.log("Loaded homepage fonts", width, await page.evaluate(() =>
               [...document.fonts].filter((f) => f.status === "loaded").map((f) => f.family)));
           }
-          assert.equal((await page.reload()).status(), 200, path);
+          assert.equal((await page.reload()).status(), id === "not-found" ? 404 : 200, path);
           await page.getByTestId(id).waitFor();
           const slug = path.split("/").at(-1);
           const index = projects.indexOf(slug);
@@ -118,8 +132,13 @@ async function smoke() {
         assert.equal(await toggle.getAttribute("aria-expanded"), "true");
         assert.deepEqual(await images.evaluateAll((nodes) => nodes.map((img) => img.getAttribute("src"))),
           gallery.map((id) => `/moments/${id}.webp`));
-        for (const img of await images.all()) {
+        for (const id of gallery) {
+          const img = page.getByTestId(`moment-${id}`).locator("img");
           await img.scrollIntoViewIfNeeded();
+          await page.waitForFunction((imageId) => {
+            const node = document.querySelector(`[data-testid="moment-${imageId}"] img`);
+            return node?.complete && node.naturalWidth > 0;
+          }, id);
           await img.evaluate((node) => node.decode());
         }
         await toggle.click();
@@ -135,6 +154,7 @@ async function smoke() {
         await page.waitForFunction(() => document.documentElement.classList.contains("dark"));
         await page.reload();
         await page.waitForFunction(() => document.documentElement.classList.contains("dark"));
+      assert.deepEqual(await page.evaluate(() => window.policyViolations), []);
         await theme.click();
         await page.waitForFunction(() => document.documentElement.classList.contains("light"));
         await page.evaluate(() => document.activeElement.blur());
@@ -239,6 +259,29 @@ async function smoke() {
       assert.equal(await calendarPage.getByRole("gridcell").count(), 0);
     });
     await mocked.close();
+
+    const waking = await context(desktop);
+    const wakingPage = await waking.newPage();
+    await check("Render wake page keeps loading and recovers after one retry", async () => {
+      await wakingPage.clock.install();
+      let attempts = 0;
+      await waking.route("**/api/github/contributions**", async (route) => {
+        const headers = { "Access-Control-Allow-Origin": BASE };
+        if (++attempts === 1) {
+          await route.fulfill({ contentType: "text/html", body: "<p>Starting service</p>", headers });
+        } else {
+          await route.fulfill({ headers, json: { login: "test-login", status: "unconfigured" } });
+        }
+      });
+      await visit(wakingPage, "/skills#activity", "skills-page");
+      await wakingPage.waitForFunction(() => document.querySelector('[data-testid="github-calendar-refresh-button"]').disabled);
+      assert.equal(attempts, 1);
+      assert.equal(await wakingPage.getByTestId("github-calendar-unavailable").count(), 0);
+      await wakingPage.clock.fastForward(46_000);
+      await wakingPage.getByText(/once the GitHub connection is configured/).waitFor();
+      assert.equal(attempts, 2);
+    });
+    await waking.close();
 
     const reduced = await context({ width: 390, height: 844 }, { reducedMotion: "reduce", colorScheme: "dark" });
     const reducedPage = await reduced.newPage();

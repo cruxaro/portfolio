@@ -9,6 +9,12 @@
 - The browser validates calendar responses and uses a finite timeout. The HTML shell uses Google Fonts. Hosted Emergent JavaScript and analytics were removed from the shell and build.
 - The approved PDF contains the public resume's approved contact details. The 23 gallery WebP containers had zero EXIF or XMP chunks during the recovery audit.
 
+## Production response policy
+
+Pages reads `frontend/public/_headers`. The CSP permits same-origin scripts, one hash for the existing next-themes bootstrap, the approved Google Fonts stylesheet and font origins, local images and inline data images, and API connections to the Render service. Inline style attributes are allowed for current React and Framer Motion behavior. Inline style elements and general inline scripts remain restricted. The browser suite applies this policy with an extra loopback API origin for local fixtures and checks for CSP violations.
+
+The Pages configuration denies framing and disables camera, microphone, and geolocation. HSTS is scoped to the apex. The API adds a restrictive JSON-response policy, frame denial, nosniff, and no-referrer responses. Render terminates production TLS. Keep the production origin allowlist explicit. The deployed baseline's Cloudflare analytics injection is a dashboard setting to disable before launch.
+
 ## Dependency audit
 
 The Phase 2 baseline used Yarn Classic's registry audit and `pip-audit` against the hash-locked Python requirements. Findings are a point-in-time result.

@@ -246,6 +246,15 @@ def create_app() -> FastAPI:
         allow_credentials=False,
     )
 
+    @api.middleware("http")
+    async def response_security(request, call_next):
+        response = await call_next(request)
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'"
+        return response
+
     @api.get("/api/")
     async def root():
         return {"message": "ok"}

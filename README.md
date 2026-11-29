@@ -1,6 +1,6 @@
 # Sidharth Bajoji's portfolio
 
-React single-page portfolio with a FastAPI service for the GitHub contribution calendar. Start both processes on loopback for local review.
+React single-page portfolio with a FastAPI service for the GitHub contribution calendar. Production uses Cloudflare Pages and Render. Start both processes on loopback for local review. [Live site](https://sidbajoji.dev) · [Production runbook](docs/DEPLOYMENT.md)
 
 [Architecture](docs/ARCHITECTURE.md) · [Design](docs/DESIGN_SYSTEM.md) · [Features](docs/FEATURES.md) · [Assets](docs/ASSETS.md) · [Security](docs/SECURITY.md) · [Hosting](docs/DEPLOYMENT.md) · [Known issues](docs/KNOWN_ISSUES.md) · [Changelog](CHANGELOG.md)
 

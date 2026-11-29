@@ -1,6 +1,6 @@
 # Architecture
 
-The React SPA owns routing and renders the local media and content modules. The Skills calendar sends a GET to `${REACT_APP_BACKEND_URL}/api/github/contributions`. FastAPI sends a fixed GraphQL query over HTTPS to `api.github.com` when GitHub is configured. The page shell also loads its approved typography from Google Fonts.
+Cloudflare Pages serves the public apex and Render runs the FastAPI service. The React SPA owns client routing and renders the local media and content modules. The Skills calendar sends a GET to `${REACT_APP_BACKEND_URL}/api/github/contributions`. FastAPI sends a fixed GraphQL query over HTTPS to `api.github.com` when GitHub is configured. The page shell also loads its approved typography from Google Fonts.
 
 ## Frontend
 
@@ -19,6 +19,8 @@ CRA 5 and CRACO 7 supply webpack, Babel, and CRA/Jest. CRACO retains the webpack
 
 Structured content is in `src/content/`. Site components, home sections, and existing inline artwork live in `components/site/`, `components/home/`, and `components/art/`. Project order comes from `content/projects.js` and gallery order from `content/moments.js`.
 
+The build generates a copy of the same client shell for each public route, with title, description, canonical URL and social tags in the initial HTML. It also generates a sitemap and a custom 404 shell. React continues to render all page content in the browser. Homepage JSON-LD describes the person, profile page and website. The browser updates the head on client navigation.
+
 ## Backend
 
 `backend/server.py` defines two application routes. `GET /api/` returns `{"message":"ok"}`. `GET /api/github/contributions` accepts a boolean `refresh` query parameter. Interactive API docs and the OpenAPI endpoint are disabled. The app has a process-local cache and uses no database.
@@ -34,4 +36,4 @@ The API validates the GitHub calendar before publishing it. A successful fetch i
 
 Responses have one of three statuses. `unconfigured` carries the profile link. `ok` carries the total, weeks, timestamp, and stale flag, with an optional refresh note. `error` on an empty cache carries an auth, rate-limit, or upstream category. A failed fetch with prior data returns the previous response as stale.
 
-The browser validates responses, uses a 15-second transport timeout and one transport retry, and retains a valid calendar for the visit. The disconnected and cold error states render date positions without contribution counts.
+The browser validates responses, uses a 40-second transport timeout and one transport retry, and retains a valid calendar for the visit. An HTML wake page or gateway 502, 503 or 504 delays the single retry for 45 seconds. Other transport failures retry after one second. The disconnected and cold error states render date positions without contribution counts.

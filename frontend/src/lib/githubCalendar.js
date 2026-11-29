@@ -4,6 +4,13 @@ const LEVELS = new Set([
 const LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/;
 const ERROR_KINDS = new Set(["auth", "rate_limit", "upstream"]);
 
+export const CALENDAR_TIMEOUT_MS = 40_000;
+
+export const calendarRetryDelay = (_attempt, error) =>
+  error?.name === "CalendarWakePage" || [502, 503, 504].includes(error?.response?.status)
+    ? 45_000
+    : 1_000;
+
 const isCount = (value) => Number.isInteger(value) && value >= 0 && value <= 2 ** 31 - 1;
 
 function isDay(value) {

@@ -15,7 +15,7 @@ export PORTFOLIO_API="http://127.0.0.1:$api_port"
 GITHUB_TOKEN= GITHUB_USERNAME=orivstelq CORS_ORIGINS="$PORTFOLIO_URL" \
   "$python" -m uvicorn backend.server:app --host 127.0.0.1 --port "$api_port" >"$log_dir/api.log" 2>&1 &
 api_pid=$!
-"$python" tests/serve_build.py --directory "$build" --port "$site_port" >"$log_dir/frontend.log" 2>&1 &
+"$python" tests/serve_build.py --directory "$build" --port "$site_port" --api-port "$api_port" >"$log_dir/frontend.log" 2>&1 &
 site_pid=$!
 
 cleanup() {

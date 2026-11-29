@@ -253,6 +253,19 @@ class CalendarTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await self.fetch())["status"], "ok")
         self.assertEqual(len(self.calls), 1)
 
+    async def test_security_headers_on_success_validation_and_preflight(self):
+        for response in (
+            await self.client.get("/api/"),
+            await self.client.get("/api/github/contributions", params={"refresh": "invalid"}),
+            await self.client.options("/api/", headers={
+                "Origin": ORIGIN, "Access-Control-Request-Method": "GET",
+            }),
+        ):
+            self.assertEqual(response.headers["x-content-type-options"], "nosniff")
+            self.assertEqual(response.headers["referrer-policy"], "no-referrer")
+            self.assertEqual(response.headers["x-frame-options"], "DENY")
+            self.assertIn("frame-ancestors 'none'", response.headers["content-security-policy"])
+
     async def test_cors_scope(self):
         allowed = await self.client.get("/api/", headers={"Origin": ORIGIN})
         self.assertEqual(allowed.headers["access-control-allow-origin"], ORIGIN)

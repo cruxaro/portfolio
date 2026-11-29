@@ -2,6 +2,13 @@
 
 Based on the project records (`memory/PRD.md`, test reports). Dates are when each round was implemented.
 
+## 2026-11-29 - Production hardening candidate
+
+- Added static route metadata, canonical URLs, sitemap discovery, and an HTTP 404 document.
+- Added homepage Person, ProfilePage, and WebSite structured data.
+- Added Pages and API security headers and a bounded Render wake-up retry.
+- Recorded the live baseline and documented launch, redirects, token rotation, and rollback.
+
 ## 2026-11-28 - Git import and local CI baseline
 
 - Verified live GitHub data, cache and refresh behavior, media integrity, and the original recovery archive checksum.

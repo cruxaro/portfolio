@@ -4,10 +4,9 @@ import axios from "axios";
 import { format, parseISO } from "date-fns";
 import { Github, RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { parseCalendar } from "@/lib/githubCalendar";
+import { CALENDAR_TIMEOUT_MS, calendarRetryDelay, parseCalendar } from "@/lib/githubCalendar";
 
 const API = `${(process.env.REACT_APP_BACKEND_URL || "").replace(/\/+$/, "")}/api`;
-const TIMEOUT_MS = 15_000;
 
 const LEVEL_CLS = {
   NONE: "bg-ink/10",
@@ -24,9 +23,14 @@ let lastGood = null;
 const fetchCalendar = async ({ signal }) => {
   const response = await axios.get(`${API}/github/contributions`, {
     params: forceNext ? { refresh: true } : {},
-    timeout: TIMEOUT_MS,
+    timeout: CALENDAR_TIMEOUT_MS,
     signal,
   });
+  if (response.headers["content-type"]?.startsWith("text/html")) {
+    const error = new Error("Calendar endpoint returned a loading page");
+    error.name = "CalendarWakePage";
+    throw error;
+  }
   const data = parseCalendar(response.data);
   if (!data) throw new Error("Invalid GitHub calendar response");
   if (data.status === "ok") lastGood = data;
@@ -93,7 +97,10 @@ const blankWeeks = () => {
 };
 
 export const GithubCalendar = () => {
-  const { data: raw, isLoading, isFetching, isError, refetch } = useQuery({ queryKey: ["gh-cal"], queryFn: fetchCalendar, staleTime: 10 * 60_000, retry: 1 });
+  const { data: raw, isLoading, isFetching, isError, refetch } = useQuery({
+    queryKey: ["gh-cal"], queryFn: fetchCalendar, staleTime: 10 * 60_000,
+    retry: 1, retryDelay: calendarRetryDelay,
+  });
   // Keep the last good calendar: a failed refresh must never replace real data with an empty state.
   const data = raw?.status === "ok" ? raw : lastGood ?? raw;
   const refreshFailed = !!raw?.stale || (!!lastGood && (isError || (raw && raw.status !== "ok")));

@@ -60,7 +60,7 @@ Personal portfolio for **Sidharth Bajoji**, software developer in Austin, Texas 
 - Do not add heavy libraries for small effects.
 
 ## Must not break
-Navigation (hide on scroll down, show on scroll up, dropdowns, mobile menu), theme toggle, GitHub calendar (cache, refresh limit, last-good fallback), resume download, mailto links (plain anchors, no `target`), Copy email + Open in Gmail, case study order BevSense > Unlink > StudySpace > Enigma Machine > MonkFish > all work, Back to top, OG/Twitter meta in `public/index.html`.
+Navigation (hide on scroll down, show on scroll up, dropdowns, mobile menu), theme toggle, GitHub calendar (cache, refresh limit, last-good fallback), resume download, mailto links (plain anchors, no `target`), Copy email + Open in Gmail, case study order BevSense > Unlink > StudySpace > Enigma Machine > MonkFish > all work, Back to top, OG/Twitter tags in the built HTML.
 
 ## Testing expectations
 - Run `corepack yarn run eslint src`, the frontend tests, and `corepack yarn build` from `frontend/`. Run the backend tests and browser smoke suite using the commands in README.md.
@@ -68,4 +68,4 @@ Navigation (hide on scroll down, show on scroll up, dropdowns, mobile menu), the
 - Do not claim something is tested unless you ran the check.
 
 ## Deployment
-Never publish or deploy to production without explicit approval from Sidharth.
+Never publish or deploy to production without explicit approval from Sidharth. The production runbook is in `docs/DEPLOYMENT.md`. Review `frontend/src/content/seo.json` when public routes change. Keep public media fixed and verify the Pages CSP with the browser suite when scripts, fonts, or API origins change.
