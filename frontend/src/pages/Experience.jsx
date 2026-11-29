@@ -6,7 +6,7 @@ import { ClosingCta } from "@/components/site/ClosingCta";
 import { experience } from "@/content/profile";
 import { cn } from "@/lib/utils";
 
-const skin = { sun: "bg-sun text-coal", rose: "bg-rose-soft text-coal", lav: "bg-lav text-beige" };
+const skin = { sun: "bg-sun text-coal", rose: "bg-rose-soft text-coal", lav: "bg-lav text-plum-deep" };
 const chip = { sun: "bg-coal/10", rose: "bg-coal/10", lav: "bg-beige/15" };
 
 const Role = ({ e, i }) => (
@@ -14,17 +14,17 @@ const Role = ({ e, i }) => (
     <article className={cn("group relative overflow-hidden rounded-[28px] p-7 sm:p-10 lg:p-12", skin[e.tone])} data-testid={`experience-role-${e.id}`}>
       <div className="relative grid gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-12">
         <header>
-          <p className="eyebrow opacity-70">
+          <p className="eyebrow">
             0{i + 1} · {e.dates}
           </p>
           <h2 className="display mt-3 text-[clamp(2rem,3.6vw,3.2rem)]">
             {e.role.split(" ").slice(0, -1).join(" ")} <em>{e.role.split(" ").slice(-1)}</em>
           </h2>
           <p className="mt-3 text-xl font-bold">{e.company}</p>
-          <p className="mt-1 flex items-center gap-1.5 text-[15px] opacity-75">
+          <p className="mt-1 flex items-center gap-1.5 text-[15px]">
             <MapPin className="h-4 w-4" /> {e.location}
           </p>
-          <p className="mt-5 text-lg opacity-90">{e.summary}</p>
+          <p className="mt-5 text-lg">{e.summary}</p>
           {e.project && (
             <Link to={e.project.to} className="mt-6 inline-flex items-center gap-2 rounded-full bg-coal px-5 py-2.5 font-semibold text-beige transition-transform hover:-translate-y-0.5" data-testid={`experience-${e.id}-project-link`}>
               {e.project.label} <ArrowRight className="h-4 w-4" />

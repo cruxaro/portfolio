@@ -13,7 +13,7 @@ export const NextWork = ({ slug }) => {
     <section className="px-4 pb-24 sm:px-11">
       <Link to={to} className="group mx-auto flex max-w-[1520px] flex-col items-start justify-between gap-6 rounded-[32px] bg-sun p-10 text-coal sm:flex-row sm:items-center sm:p-14" data-testid="case-next-project-link">
         <div>
-          <p className="eyebrow opacity-70">{kicker}</p>
+          <p className="eyebrow opacity-90">{kicker}</p>
           <p className="display mt-3 text-[clamp(2.6rem,5vw,4.6rem)]">
             {title} <em className="opacity-70">{sub}</em>
           </p>

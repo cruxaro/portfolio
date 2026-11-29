@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { Suspense, useEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { Nav } from "./Nav";
 import { Footer } from "./Footer";
@@ -55,13 +55,15 @@ const ScrollManager = () => {
 
 export const Layout = () => (
   <>
-    <ScrollManager />
-    <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-sun focus:px-4 focus:py-2">
+    <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-sun focus:px-4 focus:py-2 focus:text-coal">
       Skip to content
     </a>
     <Nav />
-    <main id="main">
-      <Outlet />
+    <main id="main" tabIndex={-1}>
+      <Suspense fallback={null}>
+        <Outlet />
+        <ScrollManager />
+      </Suspense>
     </main>
     <Footer />
   </>

@@ -6,6 +6,8 @@ import { cn } from "@/lib/utils";
 
 // Approved HD transparent portrait (Curly-Haired Portrait Cutout.png, 941 x 1672), served locally without modification.
 const PORTRAIT_SRC = "/img/portrait.png";
+const PORTRAIT_WEBP_SMALL = "/img/portrait-v1-480.webp";
+const PORTRAIT_WEBP_FULL = "/img/portrait-v1-941.webp";
 
 /**
   * Photograph cut-out set into a sun-coloured arch on a plum portal.
@@ -25,7 +27,12 @@ export const Portrait = ({ className }) => {
       </svg>
       <div className="absolute inset-x-[9%] bottom-[7%] top-[6%] overflow-hidden rounded-t-full bg-sun">
         {/* full arch width so the shoulders meet both sides; the lower sweater runs past the arch base */}
-        <div className="absolute left-1/2 top-[-2%] w-[102%] -translate-x-1/2">
+        <picture className="absolute left-1/2 top-[-2%] w-[102%] -translate-x-1/2">
+          <source
+            type="image/webp"
+            srcSet={`${PORTRAIT_WEBP_SMALL} 480w, ${PORTRAIT_WEBP_FULL} 941w`}
+            sizes="(min-width: 640px) 360px, min(360px, calc(84vw - 40px))"
+          />
           <motion.img
             src={PORTRAIT_SRC}
             alt="Photograph of Sidharth Bajoji"
@@ -37,7 +44,7 @@ export const Portrait = ({ className }) => {
             className="block w-full select-none"
             draggable="false"
           />
-        </div>
+        </picture>
       </div>
       <motion.div style={{ x: bx, y: by }} className="pointer-events-none absolute -left-2 top-[14%] w-[22%]">
         <div className="anim-drift"><Disc tone="rose" kind="code" size={110} tilt={-16} className="h-auto w-full" /></div>

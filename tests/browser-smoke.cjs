@@ -22,7 +22,7 @@ const routes = [
   ...projects.map((slug, index) => [`/projects/${slug}`, `${index < 3 ? "case" : "collab"}-study-${slug}`]),
   ["/unknown", "not-found"], ["/projects/unknown", "not-found"],
 ];
-const allowedHosts = new Set([new URL(BASE).hostname, new URL(API).hostname, "fonts.googleapis.com", "fonts.gstatic.com"]);
+const allowedHosts = new Set([new URL(BASE).hostname, new URL(API).hostname]);
 
 async function smoke() {
   const browser = await chromium.launch({ args: ["--disable-crash-reporter"] });
@@ -120,8 +120,9 @@ async function smoke() {
         await portrait.scrollIntoViewIfNeeded();
         assert.deepEqual(await portrait.evaluate(async (img) => {
           await img.decode();
-          return [new URL(img.src).pathname, img.naturalWidth, img.naturalHeight];
-        }), ["/img/portrait.png", 941, 1672]);
+          return [new URL(img.currentSrc).pathname, new URL(img.src).pathname, img.width > 0,
+            img.getAttribute("width"), img.getAttribute("height")];
+        }), ["/img/portrait-v1-480.webp", "/img/portrait.png", true, "941", "1672"]);
 
         const images = page.locator('img[src^="/moments/"]');
         const initial = width === 390 ? 8 : 12;
@@ -132,8 +133,9 @@ async function smoke() {
         assert.equal(await toggle.getAttribute("aria-expanded"), "true");
         assert.deepEqual(await images.evaluateAll((nodes) => nodes.map((img) => img.getAttribute("src"))),
           gallery.map((id) => `/moments/${id}.webp`));
-        for (const id of gallery) {
+        for (const [index, id] of gallery.entries()) {
           const img = page.getByTestId(`moment-${id}`).locator("img");
+          assert.equal(await img.getAttribute("alt"), `Personal photograph ${index + 1} of ${gallery.length}`);
           await img.scrollIntoViewIfNeeded();
           await page.waitForFunction((imageId) => {
             const node = document.querySelector(`[data-testid="moment-${imageId}"] img`);
@@ -154,7 +156,7 @@ async function smoke() {
         await page.waitForFunction(() => document.documentElement.classList.contains("dark"));
         await page.reload();
         await page.waitForFunction(() => document.documentElement.classList.contains("dark"));
-      assert.deepEqual(await page.evaluate(() => window.policyViolations), []);
+        assert.deepEqual(await page.evaluate(() => window.policyViolations), []);
         await theme.click();
         await page.waitForFunction(() => document.documentElement.classList.contains("light"));
         await page.evaluate(() => document.activeElement.blur());
@@ -188,6 +190,13 @@ async function smoke() {
           assert.equal(await page.getByTestId("nav-resume-download").getAttribute("href"), RESUME);
         }
         assert.equal(await page.getByTestId("footer-download-resume-link").getAttribute("href"), RESUME);
+        await visit(page, "/", "home-page");
+        await page.keyboard.press("Tab");
+        const skip = page.getByRole("link", { name: "Skip to content" });
+        assert.equal(await skip.evaluate((link) => link.matches(":focus-visible")), true);
+        assert.notEqual(await skip.evaluate((link) => getComputedStyle(link).boxShadow), "none");
+        await page.keyboard.press("Enter");
+        assert.equal(await page.evaluate(() => document.activeElement.id), "main");
       });
       await ctx.close();
     }
@@ -218,7 +227,21 @@ async function smoke() {
       await visit(page, "/skills#activity", "skills-page");
       await page.getByText(/once the GitHub connection is configured/).waitFor();
       assert.equal((await page.getByTestId("github-calendar-total").innerText()).trim(), "Not connected yet");
-      assert.equal(await page.getByRole("gridcell").count(), 0);
+      assert.equal(await page.getByRole("group", { name: "GitHub contribution calendar" }).count(), 0);
+    });
+
+    await check("skill tabs and labelled panel work with the keyboard", async () => {
+      await visit(page, "/skills", "skills-page");
+      const tabs = page.getByRole("tablist", { name: "Skill families" }).getByRole("tab");
+      await tabs.first().press("ArrowDown");
+      assert.equal(await tabs.nth(1).getAttribute("aria-selected"), "true");
+      await page.keyboard.press("End");
+      assert.equal(await tabs.last().getAttribute("aria-selected"), "true");
+      await page.getByTestId("skill-panel-ai").waitFor();
+      await page.keyboard.press("Tab");
+      const panel = page.getByRole("tabpanel");
+      assert.equal(await panel.evaluate((element) => document.activeElement === element), true);
+      assert.equal(await panel.getAttribute("aria-labelledby"), await tabs.last().getAttribute("id"));
     });
     await ctx.close();
 
@@ -242,21 +265,25 @@ async function smoke() {
       assert.equal(await calendarPage.getByTestId("github-calendar-refresh-button").isDisabled(), true);
       assert.equal(await calendarPage.getByTestId("github-calendar-unavailable").count(), 0);
       unblock();
-      await calendarPage.getByRole("gridcell", { name: /4 contributions/ }).waitFor();
+      const calendar = calendarPage.getByRole("group", { name: "GitHub contribution calendar" });
+      const contributionDay = calendar.getByRole("button", { name: /4 contributions/ });
+      await contributionDay.waitFor();
+      await contributionDay.press("Enter");
+      assert.match(await calendarPage.getByTestId("github-calendar-day-detail").innerText(), /4 contributions/);
       current = { ...base, stale: true };
       await calendarPage.getByTestId("github-calendar-refresh-button").click();
       await calendarPage.getByTestId("github-calendar-refresh-failed").waitFor();
       assert.equal(refresh.at(-1), "true");
-      await calendarPage.getByRole("gridcell", { name: /4 contributions/ }).waitFor();
+      await contributionDay.waitFor();
       current = { ...base, fetched_at: "malformed" };
       await calendarPage.getByTestId("github-calendar-refresh-button").click();
       await calendarPage.getByTestId("github-calendar-refresh-failed").waitFor();
-      await calendarPage.getByRole("gridcell", { name: /4 contributions/ }).waitFor();
+      await contributionDay.waitFor();
       assert.deepEqual(refresh.slice(-2), ["true", "true"]);
       current = { login: "test-login", status: "error", error_kind: "auth" };
       assert.equal((await calendarPage.reload()).status(), 200);
       await calendarPage.getByText(/GitHub rejected the access token/).waitFor();
-      assert.equal(await calendarPage.getByRole("gridcell").count(), 0);
+      assert.equal(await calendarPage.getByRole("group", { name: "GitHub contribution calendar" }).count(), 0);
     });
     await mocked.close();
 
@@ -283,7 +310,9 @@ async function smoke() {
     });
     await waking.close();
 
-    const reduced = await context({ width: 390, height: 844 }, { reducedMotion: "reduce", colorScheme: "dark" });
+    const reduced = await context({ width: 390, height: 844 }, {
+      reducedMotion: "reduce", colorScheme: "dark", deviceScaleFactor: 2,
+    });
     const reducedPage = await reduced.newPage();
     await check("reduced-motion gallery and hash scroll, plus hidden-tab pause", async () => {
       await reducedPage.addInitScript(() => {
@@ -294,6 +323,12 @@ async function smoke() {
         };
       });
       await visit(reducedPage, "/", "home-page");
+      const portrait = reducedPage.getByTestId("intro-portrait").locator("img");
+      await portrait.scrollIntoViewIfNeeded();
+      assert.equal(await portrait.evaluate(async (img) => {
+        await img.decode();
+        return new URL(img.currentSrc).pathname;
+      }), "/img/portrait-v1-941.webp");
       const photo = reducedPage.getByTestId(`moment-${gallery[0]}`);
       assert.equal(await photo.evaluate((node) => getComputedStyle(node).opacity), "1");
       await reducedPage.evaluate(() => {

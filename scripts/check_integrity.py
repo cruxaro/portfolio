@@ -25,15 +25,14 @@ def require(condition, message):
         raise SystemExit(message)
 
 
-def manifest():
+def manifest(name):
     approved = {}
-    for line in (ROOT / "docs/media.sha256").read_text().splitlines():
+    for line in (ROOT / "docs" / name).read_text().splitlines():
         digest, name = line.split("  ", 1)
         path = Path(name).relative_to("frontend/public")
         require(".." not in path.parts and path not in approved, f"Invalid media manifest path: {path}")
         require(re.fullmatch(r"[a-f0-9]{64}", digest), f"Invalid SHA-256 for {path}")
         approved[path] = digest
-    require(len(approved) == 28 and approved.get(RESUME) == RESUME_HASH, "Approved media or resume baseline changed")
     return approved
 
 
@@ -94,9 +93,8 @@ def check_metadata(build):
 
 def check_independence(build):
     active = list((FRONTEND / "src").rglob("*"))
-    active += [FRONTEND / name for name in (
-        "package.json", "yarn.lock", "craco.config.js", "public/index.html", ".env.example"
-    )]
+    active += list(PUBLIC.rglob("*.css"))
+    active += [FRONTEND / name for name in ("package.json", "yarn.lock", "craco.config.js", "public/index.html", ".env.example")]
     active += [ROOT / "backend" / name for name in ("server.py", "requirements.in", "requirements.txt", ".env.example")]
     if build:
         active += [p for p in build.rglob("*") if p.suffix in {".html", ".js", ".css", ".map", ".json"}]
@@ -109,16 +107,26 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--build-dir", type=Path)
     args = parser.parse_args()
-    approved = manifest()
+    approved = manifest("media.sha256")
+    require(len(approved) == 28 and approved.get(RESUME) == RESUME_HASH, "Approved media or resume baseline changed")
+    delivery = manifest("delivery.sha256")
+    require(not approved.keys() & delivery.keys(), "Delivery manifest overlaps approved originals")
+    assets = approved | delivery
     public_files = {p.relative_to(PUBLIC) for p in PUBLIC.rglob("*") if p.is_file()}
-    require(public_files == approved.keys() | {Path(name) for name in ("index.html", "_headers", "robots.txt")},
+    require(public_files == assets.keys() | {Path(name) for name in ("index.html", "_headers", "robots.txt")},
             "Unexpected or missing files in public media")
-    check_hashes(PUBLIC, approved)
+    check_hashes(PUBLIC, assets)
     check_references(approved)
+    portrait = (FRONTEND / "src/components/art/Portrait.jsx").read_text()
+    require(all(f'"/{path}"' in portrait for path in delivery if path.suffix == ".webp"),
+            "Missing expected portrait delivery reference")
+    fonts = (PUBLIC / "fonts/fonts.css").read_text()
+    require({Path("fonts", url) for url in re.findall(r"url\(([^)]+)\)", fonts)}
+            == {path for path in delivery if path.suffix == ".woff2"}, "Font references differ from delivery manifest")
     if args.build_dir:
         require((args.build_dir / "index.html").is_file(), "Production build is missing index.html")
-        check_hashes(args.build_dir, approved)
+        check_hashes(args.build_dir, assets)
         check_metadata(args.build_dir)
     check_independence(args.build_dir)
-    print("Verified 28 approved media files, the resume SHA-256, local references, and platform independence"
+    print("Verified 28 approved media files, the resume SHA-256, delivery assets, local references, and platform independence"
           + (" in source and production output." if args.build_dir else " in source."))

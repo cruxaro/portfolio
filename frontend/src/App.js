@@ -1,15 +1,17 @@
 import "@/App.css";
+import { lazy } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { Providers } from "@/components/site/Providers";
 import { Layout } from "@/components/site/Layout";
 import Home from "@/pages/Home";
-import Projects from "@/pages/Projects";
-import CaseStudy from "@/pages/CaseStudy";
-import Experience from "@/pages/Experience";
-import Skills from "@/pages/Skills";
-import Education from "@/pages/Education";
-import Contact from "@/pages/Contact";
 import NotFound from "@/pages/NotFound";
+
+const Projects = lazy(() => import("@/pages/Projects"));
+const CaseStudy = lazy(() => import("@/pages/CaseStudy"));
+const Experience = lazy(() => import("@/pages/Experience"));
+const Skills = lazy(() => import("@/pages/Skills"));
+const Education = lazy(() => import("@/pages/Education"));
+const Contact = lazy(() => import("@/pages/Contact"));
 
 function App() {
   return (

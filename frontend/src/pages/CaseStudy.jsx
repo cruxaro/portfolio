@@ -48,7 +48,7 @@ const Meta = ({ p }) => (
       ["Status", p.status],
     ].map(([k, v, v2]) => (
       <div key={k}>
-        <dt className="eyebrow text-ink/50">{k}</dt>
+        <dt className="eyebrow text-ink/75">{k}</dt>
         <dd className="mt-2 text-lg font-semibold">{v}</dd>
         {v2 && <dd className="text-lg font-semibold">{v2}</dd>}
       </div>
@@ -59,10 +59,10 @@ const Meta = ({ p }) => (
 const stateCls = { Built: "bg-coal text-beige", Prototype: "bg-sun text-coal", "In progress": "border-2 border-dashed border-lav text-ink" };
 
 const Chapter = ({ c, i }) => (
-  <Reveal className="grid gap-6 border-t border-ink/15 py-14 md:grid-cols-[220px_1fr] md:gap-16" data-testid={`case-chapter-${c.id}`}>
+  <Reveal as="li" className="grid gap-6 border-t border-ink/15 py-14 md:grid-cols-[220px_1fr] md:gap-16" data-testid={`case-chapter-${c.id}`}>
     <div>
-      <p className="display text-6xl text-ink/20">{String(i + 1).padStart(2, "0")}</p>
-      <p className="eyebrow mt-3 text-ink/60">{c.kicker}</p>
+      <p aria-hidden="true" className="display text-6xl text-ink/20">{String(i + 1).padStart(2, "0")}</p>
+      <p className="eyebrow mt-3 text-ink/75">{c.kicker}</p>
       {c.state !== "Context" && (
         <span className={cn("mt-3 inline-block rounded-full px-3 py-1 text-xs font-bold uppercase tracking-[0.12em]", stateCls[c.state])} data-testid={`case-chapter-${c.id}-state`}>
           {c.state}
@@ -106,17 +106,19 @@ export default function CaseStudy() {
       <section className="px-6 pb-16">
         <div className="mx-auto max-w-5xl">
           <div className="mb-10 flex flex-wrap items-center gap-3 text-sm" data-testid="case-state-legend">
-            <span className="font-semibold text-ink/60">Status key:</span>
+            <span className="font-semibold text-ink/75">Status key:</span>
             {Object.keys(stateCls).map((k) => (
               <span key={k} className={cn("rounded-full px-3 py-1 text-xs font-bold uppercase tracking-[0.12em]", stateCls[k])}>{k}</span>
             ))}
           </div>
-          {p.chapters.map((c, i) => (
-            <Chapter key={c.id} c={c} i={i} />
-          ))}
+          <ol role="list">
+            {p.chapters.map((c, i) => (
+              <Chapter key={c.id} c={c} i={i} />
+            ))}
+          </ol>
           {p.contributions && (
             <div className="border-t border-ink/15 py-14" data-testid="case-contributions">
-              <p className="eyebrow text-ink/60">My engineering work</p>
+              <p className="eyebrow text-ink/75">My engineering work</p>
               <ul className="mt-5 max-w-3xl space-y-3 text-lg leading-relaxed text-ink/85">
                 {p.contributions.map((c) => (
                   <li key={c} className="flex gap-3"><span className="mt-[0.6em] h-2 w-2 shrink-0 rounded-full bg-lav" aria-hidden />{c}</li>
@@ -125,7 +127,7 @@ export default function CaseStudy() {
             </div>
           )}
           <div className="border-t border-ink/15 py-14" data-testid="case-tech">
-            <p className="eyebrow text-ink/60">Technologies</p>
+            <p className="eyebrow text-ink/75">Technologies</p>
             <ul className="mt-4 flex flex-wrap gap-2">
               {p.tech.map((t) => (
                 <li key={t} className="rounded-full bg-ink px-4 py-2 text-[15px] font-semibold text-paper">{t}</li>

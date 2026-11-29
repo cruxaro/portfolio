@@ -10,7 +10,7 @@ const CollabCard = ({ c, detailed }) => {
     <Reveal as="article" id={c.slug} className="flex scroll-mt-28 flex-col overflow-hidden rounded-[28px] bg-paper-2" data-testid={`collab-card-${c.slug}`}>
       <Art className="aspect-[16/8] w-full" />
       <div className="flex flex-1 flex-col p-6 sm:p-8">
-        <p className="eyebrow text-ink/60" data-testid={`collab-card-${c.slug}-meta`}>{c.index}</p>
+        <p className="eyebrow text-ink/75" data-testid={`collab-card-${c.slug}-meta`}>{c.index}</p>
         <h3 className="display mt-4 text-[clamp(2rem,3.4vw,2.8rem)]">{c.name}</h3>
         <p className="mt-1 text-[15px] font-semibold text-ink/70">{c.category}</p>
         <p className="mt-4 text-lg leading-relaxed text-ink/85">{c.summary}</p>

@@ -31,6 +31,7 @@ module.exports = {
         'lav-soft': '#A498EB',
         plum: '#24134A',
         'plum-2': '#3A2670',
+        'plum-deep': '#100823',
         ember: '#E45220',
         beige: '#F2E4D8',
         coal: '#2A2626',

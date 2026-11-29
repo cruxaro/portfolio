@@ -33,7 +33,7 @@ const Card = ({ icon: Icon, label, value, tone, testId, valueTestId, children })
   <Reveal className="h-full">
     <div className={cn("flex h-full min-h-[280px] flex-col rounded-[28px] p-6 [container-type:inline-size] sm:p-8", tone)} data-testid={testId}>
       <Icon className="h-7 w-7" aria-hidden />
-      <p className="eyebrow pt-10 opacity-70">{label}</p>
+      <p className="eyebrow pt-10 opacity-90">{label}</p>
       <div className="display mt-3 text-[clamp(1.15rem,7.4cqi,2.4rem)] leading-tight" data-testid={valueTestId}>{value}</div>
       <div className="mt-auto flex flex-wrap items-center gap-2 pt-8">{children}</div>
     </div>

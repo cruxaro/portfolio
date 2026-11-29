@@ -35,7 +35,7 @@ export default function CollabStudy({ c }) {
       <section className="px-6 py-20">
         <div className="mx-auto max-w-5xl">
           <Reveal className="grid gap-6 border-t border-ink/15 py-14 md:grid-cols-[220px_1fr] md:gap-16" data-testid="collab-overview">
-            <p className="eyebrow text-ink/60">The project</p>
+            <p className="eyebrow text-ink/75">The project</p>
             <div>
               <p className="max-w-2xl text-lg leading-relaxed text-ink/80">{c.overview}</p>
               <ul className="mt-6 grid gap-x-8 gap-y-2 text-[17px] text-ink/80 sm:grid-cols-2">
@@ -46,11 +46,11 @@ export default function CollabStudy({ c }) {
             </div>
           </Reveal>
           <Reveal className="grid gap-6 border-t border-ink/15 py-14 md:grid-cols-[220px_1fr] md:gap-16" data-testid="collab-involvement">
-            <p className="eyebrow text-ink/60">My involvement</p>
+            <p className="eyebrow text-ink/75">My involvement</p>
             <p className="max-w-2xl text-lg leading-relaxed text-ink/85">{c.roleNote}</p>
           </Reveal>
           <div className="border-t border-ink/15 py-14" data-testid="collab-tech">
-            <p className="eyebrow text-ink/60">Technologies</p>
+            <p className="eyebrow text-ink/75">Technologies</p>
             <ul className="mt-4 flex flex-wrap gap-2">
               {c.tech.map((t) => (
                 <li key={t} className="rounded-full bg-ink px-4 py-2 text-[15px] font-semibold text-paper">{t}</li>

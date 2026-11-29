@@ -46,7 +46,7 @@ export const ProjectCard = ({ project, stackIndex = 0 }) => {
           <Cover logo={project.logo} className="aspect-[4/3] w-full transition-transform duration-700 group-hover:scale-[1.03]" />
         </Link>
         <div className="min-w-0 px-2 pb-4 lg:pb-0 lg:pr-6">
-          <ProjectMeta project={project} className="opacity-70" testId={`project-card-${project.slug}-meta`} />
+          <ProjectMeta project={project} className="opacity-90" testId={`project-card-${project.slug}-meta`} />
           <h3 className="display mt-4 text-[clamp(3rem,6vw,5.6rem)]">
             {first} <em>{mid}</em> {last}
           </h3>

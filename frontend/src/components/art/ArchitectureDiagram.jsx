@@ -69,7 +69,7 @@ export const ArchitectureDiagram = ({ nodes, side, caption, testId }) => {
           </li>
         ))}
       </ol>
-      <figcaption className="mt-3 text-center text-sm text-ink/60">{caption}</figcaption>
+      <figcaption className="mt-3 text-center text-sm text-ink/75">{caption}</figcaption>
     </figure>
   );
 };

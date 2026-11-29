@@ -69,7 +69,7 @@ export const Footer = () => {
         <div className="grid grid-cols-2 gap-10 md:grid-cols-4">
           {cols.map((c) => (
             <div key={c.title}>
-              <p className="mb-3 text-[17px] text-beige/45">{c.title}</p>
+              <p className="mb-3 text-[17px] text-beige/60">{c.title}</p>
               <ul className="space-y-1.5">
                 {c.links.map((l) => (
                   <li key={l.label}><FootLink l={l} /></li>

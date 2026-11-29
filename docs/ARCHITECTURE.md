@@ -1,10 +1,12 @@
 # Architecture
 
-Cloudflare Pages serves the public apex and Render runs the FastAPI service. The React SPA owns client routing and renders the local media and content modules. The Skills calendar sends a GET to `${REACT_APP_BACKEND_URL}/api/github/contributions`. FastAPI sends a fixed GraphQL query over HTTPS to `api.github.com` when GitHub is configured. The page shell also loads its approved typography from Google Fonts.
+Cloudflare Pages serves the public apex and Render runs the FastAPI service. The React SPA owns client routing and renders the local media and content modules. The Skills calendar sends a GET to `${REACT_APP_BACKEND_URL}/api/github/contributions`. FastAPI sends a fixed GraphQL query over HTTPS to `api.github.com` when GitHub is configured. Fonts and images are served from the site origin.
 
 ## Frontend
 
 CRA 5 and CRACO 7 supply webpack, Babel, and CRA/Jest. CRACO retains the webpack-dev-server 5 adapter, the `@` source alias, and the existing watch exclusions. Tailwind 3 and PostCSS build the style sheet. `src/index.js` mounts TanStack Query and `App.js` owns routing. `Providers.jsx` sets light as the default, applies the theme class, and respects the user's motion preference. `Layout.jsx` handles navigation, the footer, page titles, scroll reset, and hash scrolling.
+
+Home and the generic 404 are in the initial JavaScript. Project lists and detail, Experience, Skills, Education, and Contact load when requested. The layout stays mounted while a route loads. Head and hash updates run once the new route's content is available.
 
 | Path | Page |
 |---|---|

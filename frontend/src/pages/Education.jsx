@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 const School = () => (
   <Reveal className="mx-auto grid max-w-[1320px] items-center gap-10 overflow-hidden rounded-[32px] bg-sun p-8 text-coal sm:p-12 lg:grid-cols-[1.3fr_1fr] lg:p-16" data-testid="education-school-card">
     <div>
-      <p className="eyebrow flex items-center gap-2 opacity-70">
+      <p className="eyebrow flex items-center gap-2 opacity-90">
         <GraduationCap className="h-4 w-4" /> Undergraduate studies
       </p>
       <h2 className="display mt-5 text-[clamp(2.6rem,5.4vw,5rem)]" data-testid="education-field">
@@ -21,7 +21,7 @@ const School = () => (
         <li>Cumulative GPA: {education.gpa}</li>
         <li>Information Systems coursework GPA: {education.courseworkGpa}</li>
       </ul>
-      <p className="mt-4 text-[15px] opacity-70">{education.degree} · {education.location}</p>
+      <p className="mt-4 text-[15px] opacity-90">{education.degree} · {education.location}</p>
     </div>
     <PortalDisc tone="lav" kind="ai" testId="education-disc" />
   </Reveal>
@@ -52,7 +52,7 @@ const CertCard = ({ c, featured }) => {
       <div className="pointer-events-none absolute -right-6 -top-6 w-36 transition-transform duration-700 group-hover:rotate-12">
         <Disc tone={c.tone} kind={done ? "ai" : "code"} size={150} tilt={20} className="h-auto w-full" />
       </div>
-      <span className={cn("w-fit rounded-full px-3 py-1 text-xs font-bold uppercase tracking-[0.14em]", done ? "bg-sun text-coal" : "bg-lav text-beige")} data-testid={`certification-${c.id}-status`}>
+      <span className={cn("w-fit rounded-full px-3 py-1 text-xs font-bold uppercase tracking-[0.14em]", done ? "bg-sun text-coal" : "bg-lav text-plum-deep")} data-testid={`certification-${c.id}-status`}>
         {c.status}
       </span>
       <div className="mt-16">

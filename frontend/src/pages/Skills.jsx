@@ -14,14 +14,14 @@ const FamilyPanel = ({ f }) => (
         <PortalDisc tone={f.tone} kind={f.kind} />
       </div>
       <div className="pb-2 text-center sm:text-left">
-        {f.foundational && <span className="eyebrow mb-2 inline-block rounded-full bg-lav px-3 py-1 text-beige">Foundational</span>}
+        {f.foundational && <span className="eyebrow mb-2 inline-block rounded-full bg-lav px-3 py-1 text-plum-deep">Foundational</span>}
         <p className="text-lg text-ink/80">{f.blurb}</p>
       </div>
     </div>
     <div className="mt-6 space-y-6">
       {f.groups.map((g) => (
         <div key={g.name}>
-          <p className="eyebrow mb-2.5 text-ink/55">{g.name}</p>
+          <p className="eyebrow mb-2.5 text-ink/75">{g.name}</p>
           <ul className="flex flex-wrap gap-2">
             {g.items.map((it) => (
               <li key={it} className="rounded-full bg-ink px-3.5 py-1.5 text-[14px] font-semibold text-paper transition-transform duration-200 hover:-translate-y-0.5">
@@ -38,33 +38,50 @@ const FamilyPanel = ({ f }) => (
 const SkillExplorer = () => {
   const [active, setActive] = useState(skillFamilies[0].id);
   const f = skillFamilies.find((x) => x.id === active);
+
+  const moveTabFocus = (event, index) => {
+    const last = skillFamilies.length - 1;
+    const next = {
+      ArrowDown: (index + 1) % skillFamilies.length,
+      ArrowUp: (index + last) % skillFamilies.length,
+      Home: 0,
+      End: last,
+    }[event.key];
+    if (!Number.isInteger(next)) return;
+    event.preventDefault();
+    event.currentTarget.parentElement.children[next].focus();
+  };
+
   return (
     <div className="mx-auto grid max-w-6xl items-start gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-14" data-testid="skill-explorer">
       <div className="lg:sticky lg:top-28">
-        <ul role="tablist" aria-label="Skill families" className="space-y-1">
+        <div role="tablist" aria-label="Skill families" aria-orientation="vertical" className="space-y-1">
           {skillFamilies.map((x, i) => (
-            <li key={x.id}>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={active === x.id}
-                onMouseEnter={() => setActive(x.id)}
-                onFocus={() => setActive(x.id)}
-                onClick={() => setActive(x.id)}
-                data-testid={`skill-group-${x.id}`}
-                className={cn("flex w-full items-baseline gap-5 border-b border-ink/15 py-4 text-left transition-colors duration-300", active === x.id ? "text-ink" : "text-ink/35 hover:text-ink/70")}
-              >
-                <span className="text-sm font-semibold">0{i + 1}</span>
-                <span className={cn("display text-[clamp(1.9rem,3.8vw,3.3rem)] transition-transform duration-300", active === x.id && "translate-x-2")}>
-                  {x.name.split(" ").slice(0, -1).join(" ")} <em>{x.name.split(" ").slice(-1)}</em>
-                </span>
-              </button>
-            </li>
+            <button
+              key={x.id}
+              id={`skill-tab-${x.id}`}
+              type="button"
+              role="tab"
+              aria-controls="skill-family-panel"
+              aria-selected={active === x.id}
+              tabIndex={active === x.id ? 0 : -1}
+              onKeyDown={(event) => moveTabFocus(event, i)}
+              onMouseEnter={() => setActive(x.id)}
+              onFocus={() => setActive(x.id)}
+              onClick={() => setActive(x.id)}
+              data-testid={`skill-group-${x.id}`}
+              className={cn("flex w-full items-baseline gap-5 border-b border-ink/15 py-4 text-left transition-colors duration-300", active === x.id ? "text-ink" : "text-ink/75 hover:text-ink")}
+            >
+              <span aria-hidden="true" className="text-sm font-semibold">0{i + 1}</span>
+              <span className={cn("display text-[clamp(1.9rem,3.8vw,3.3rem)] transition-transform duration-300", active === x.id && "translate-x-2")}>
+                {x.name.split(" ").slice(0, -1).join(" ")} <em>{x.name.split(" ").slice(-1)}</em>
+              </span>
+            </button>
           ))}
-        </ul>
-        <p className="mt-6 text-[15px] text-ink/60">No proficiency scores: these are the tools and areas listed on my resume.</p>
+        </div>
+        <p className="mt-6 text-[15px] text-ink/75">No proficiency scores: these are the tools and areas listed on my resume.</p>
       </div>
-      <div className="rounded-[32px] bg-paper-2 p-6 sm:p-10" role="tabpanel">
+      <div className="rounded-[32px] bg-paper-2 p-6 sm:p-10" id="skill-family-panel" role="tabpanel" aria-labelledby={`skill-tab-${active}`} tabIndex={0}>
         <AnimatePresence mode="wait">
           <FamilyPanel f={f} />
         </AnimatePresence>

@@ -40,7 +40,7 @@ const fetchCalendar = async ({ signal }) => {
 const plural = (n) => `${n.toLocaleString()} contribution${n === 1 ? "" : "s"}`;
 
 const MonthRow = ({ weeks }) => (
-  <div className="relative mb-1.5 h-4 text-[11px] text-ink/55" aria-hidden>
+  <div className="relative mb-1.5 h-4 text-[11px] text-ink/75" aria-hidden>
     {weeks.map((w, i) => {
       const first = w[0] && parseISO(w[0].date);
       const show = first && (i === 0 || first.getDate() <= 7);
@@ -54,9 +54,9 @@ const MonthRow = ({ weeks }) => (
 );
 
 const Grid = ({ weeks, selected, onHover, onPick, empty }) => (
-  <div className="flex gap-[var(--gap)]" role="grid" aria-label="GitHub contribution calendar">
+  <div className="flex gap-[var(--gap)]" role={empty ? undefined : "group"} aria-label={empty ? undefined : "GitHub contribution calendar"} aria-hidden={empty || undefined}>
     {weeks.map((w, wi) => (
-      <div key={wi} className="flex flex-col gap-[var(--gap)]" role="row">
+      <div key={wi} className="flex flex-col gap-[var(--gap)]">
         {w.map((d) =>
           empty ? (
             <span key={d.date} className="h-[var(--cell)] w-[var(--cell)] rounded-[3px] bg-ink/[0.07]" />
@@ -64,7 +64,6 @@ const Grid = ({ weeks, selected, onHover, onPick, empty }) => (
             <button
               key={d.date}
               type="button"
-              role="gridcell"
               aria-label={`${plural(d.count)} on ${format(parseISO(d.date), "PPP")}`}
               onMouseEnter={() => onHover(d)}
               onFocus={() => onHover(d)}
@@ -121,15 +120,15 @@ export const GithubCalendar = () => {
     <div className="rounded-[28px] bg-paper-2 p-6 sm:p-10" data-testid="github-calendar">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="eyebrow text-ink/55">Last 12 months on GitHub</p>
+          <p className="eyebrow text-ink/75">Last 12 months on GitHub</p>
           <p className="display mt-2 text-5xl sm:text-6xl" data-testid="github-calendar-total">
             {ok ? (
               <>
                 {data.total.toLocaleString()}
-                <span className="serif-it ml-3 text-2xl text-ink/60 sm:text-3xl">contributions</span>
+                <span className="serif-it ml-3 text-2xl text-ink/75 sm:text-3xl">contributions</span>
               </>
             ) : (
-              <span className="serif-it text-3xl text-ink/50 sm:text-4xl">Not connected yet</span>
+              <span className="serif-it text-3xl text-ink/75 sm:text-4xl">Not connected yet</span>
             )}
           </p>
         </div>
@@ -167,7 +166,7 @@ export const GithubCalendar = () => {
             "Hover or tap a day for details."
           ) : null}
         </p>
-        <div className="flex items-center gap-1.5 text-ink/60" aria-hidden>
+        <div className="flex items-center gap-1.5 text-ink/75" aria-hidden>
           Less
           {LEGEND.map((l) => (
             <span key={l} className={cn("h-3 w-3 rounded-[3px]", LEVEL_CLS[l])} />
@@ -176,7 +175,7 @@ export const GithubCalendar = () => {
         </div>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-ink/10 pt-4 text-xs text-ink/55">
+      <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-ink/10 pt-4 text-xs text-ink/75">
         <span data-testid="github-calendar-refreshed">
           {ok ? `Last refreshed ${format(parseISO(data.fetched_at), "MMM d, yyyy 'at' h:mm a")}${data.stale ? ", showing last saved copy" : ""}` : "Not yet refreshed"}
         </span>
@@ -191,14 +190,14 @@ export const GithubCalendar = () => {
             }
           }}
           disabled={isFetching}
-          className="inline-flex items-center gap-1 font-semibold text-ink hover:text-ember disabled:opacity-50"
+          className="inline-flex items-center gap-1 font-semibold text-ink hover:text-[#ad3915] disabled:opacity-50 dark:hover:text-[#f38559]"
           data-testid="github-calendar-refresh-button"
         >
           <RefreshCw className={cn("h-3.5 w-3.5", isFetching && "animate-spin")} /> Refresh
         </button>
         {data?.refresh_note && <span data-testid="github-calendar-refresh-note">{data.refresh_note}</span>}
         {refreshFailed && !isFetching && (
-          <span className="text-ember" role="status" data-testid="github-calendar-refresh-failed">
+          <span className="text-[#ad3915] dark:text-[#f38559]" role="status" data-testid="github-calendar-refresh-failed">
             Couldn't refresh just now, showing the last saved data.
           </span>
         )}

@@ -71,7 +71,7 @@ python3.13 scripts/check_integrity.py --build-dir frontend/build
 PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/browsers" bash scripts/run_browser_smoke.sh
 ```
 
-Have ports 3000 and 8001 available before running the browser wrapper. It uses a blank token and exits both test services on completion. Playwright 1.65.1 is pinned in the frontend lock. Browser layout checks use the approved Google Fonts, so the browser needs access to the font CDN. Calendar tests use intercepted responses and the real blank-token loopback API.
+Have ports 3000 and 8001 available before running the browser wrapper. It uses a blank token and exits both test services on completion. Playwright 1.65.1 is pinned in the frontend lock. Browser layout checks load the approved fonts from the local build. Calendar tests use intercepted responses and the real blank-token loopback API.
 
 ### Continuous integration
 

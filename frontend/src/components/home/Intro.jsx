@@ -26,7 +26,7 @@ export const Intro = () => (
         <Portrait />
       </Reveal>
       <Reveal delay={0.1}>
-        <p className="eyebrow text-ink/60">Hello, I'm {profile.firstName}</p>
+        <p className="eyebrow text-ink/75">Hello, I'm {profile.firstName}</p>
         <h2 className="display mt-4 text-[clamp(2.8rem,5.6vw,5rem)]">
           The <em>software</em> developer.
         </h2>

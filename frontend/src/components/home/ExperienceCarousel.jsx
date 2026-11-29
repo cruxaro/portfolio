@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import { experience } from "@/content/profile";
 import { cn } from "@/lib/utils";
 
-const bg = { sun: "bg-sun text-coal", rose: "bg-rose-soft text-coal", lav: "bg-lav text-beige" };
+const bg = { sun: "bg-sun text-coal", rose: "bg-rose-soft text-coal", lav: "bg-lav text-plum-deep" };
 
 /** Colour-panel slider modelled on the reference testimonial carousel (counter + progress bars). */
 export const ExperienceCarousel = () => {
@@ -18,16 +18,16 @@ export const ExperienceCarousel = () => {
       <div className="grid min-h-[460px] gap-8 p-8 sm:p-12 lg:grid-cols-[0.8fr_1.2fr] lg:p-16">
         <AnimatePresence mode="wait">
           <motion.div key={e.id + "-l"} initial={{ opacity: 0, x: -24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 24 }} transition={{ duration: 0.45 }} className="flex flex-col justify-between">
-            <span className="display text-[9rem] leading-none opacity-25 sm:text-[12rem]">0{i + 1}</span>
+            <span aria-hidden="true" className={cn("display text-[9rem] leading-none opacity-25 sm:text-[12rem]", e.tone === "lav" && "text-beige")}>0{i + 1}</span>
             <div>
               <p className="text-xl font-bold">{e.company}</p>
-              {e.dates && <p className="mt-1 text-sm opacity-70">{e.dates}</p>}
+              {e.dates && <p className="mt-1 text-sm">{e.dates}</p>}
             </div>
           </motion.div>
         </AnimatePresence>
         <AnimatePresence mode="wait">
           <motion.div key={e.id + "-r"} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -16 }} transition={{ duration: 0.5, delay: 0.05 }} className="flex flex-col justify-center">
-            <p className="eyebrow opacity-70">{i === 0 ? "Most recent" : "Earlier"}</p>
+            <p className="eyebrow">{i === 0 ? "Most recent" : "Earlier"}</p>
             <h3 className="display mt-4 text-[clamp(2.4rem,4.6vw,4.4rem)]" data-testid="experience-carousel-role">
               {e.role.split(" ").slice(0, -1).join(" ")} <em>{e.role.split(" ").slice(-1)}</em>
             </h3>
@@ -44,7 +44,7 @@ export const ExperienceCarousel = () => {
       <div className="flex items-center justify-between px-8 pb-8 sm:px-12 lg:px-16">
         <div className="flex items-center gap-3">
           {experience.map((x, k) => (
-            <button key={x.id} type="button" onClick={() => setI(k)} aria-label={`Show ${x.company}`} data-testid={`experience-carousel-dot-${k}`} className={cn("h-1.5 rounded-full bg-current transition-all duration-500", k === i ? "w-12 opacity-100" : "w-6 opacity-30 hover:opacity-60")} />
+            <button key={x.id} type="button" onClick={() => setI(k)} aria-label={`Show ${x.company}`} aria-pressed={k === i} data-testid={`experience-carousel-dot-${k}`} className={cn("h-1.5 rounded-full bg-current transition-all duration-500", k === i ? "w-12" : "w-6 opacity-75 hover:opacity-100")} />
           ))}
           <span className="ml-2 text-sm font-semibold" data-testid="experience-carousel-counter">{i + 1}/{experience.length}</span>
         </div>

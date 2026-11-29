@@ -2,7 +2,14 @@
 
 Based on the project records (`memory/PRD.md`, test reports). Dates are when each round was implemented.
 
-## 2026-11-29 - Production hardening candidate
+## 2026-11-29 - Performance and accessibility
+
+- Split non-home pages into route chunks and kept navigation and footer mounted during navigation.
+- Served the approved typefaces from the site origin and added responsive transparent WebP portrait delivery with the approved PNG fallback.
+- Increased contrast for affected text in both themes. Made keyboard focus more visible on the yellow navigation, moved skip-link focus to the main landmark, and corrected Skills tab and calendar semantics.
+- Added delivery checksums and verified the 28 approved original media files and PDF.
+
+## 2026-11-29 - Production hardening
 
 - Added static route metadata, canonical URLs, sitemap discovery, and an HTTP 404 document.
 - Added homepage Person, ProfilePage, and WebSite structured data.
