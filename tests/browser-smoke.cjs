@@ -2,6 +2,7 @@ const assert = require("node:assert/strict");
 const { createHash } = require("node:crypto");
 const { mkdirSync } = require("node:fs");
 const { join } = require("node:path");
+const { exampleSnapshot } = require("./calendar-fixture.cjs");
 
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "../frontend/node_modules/playwright");
 
@@ -41,10 +42,6 @@ async function smoke() {
       });
     });
     ctx.on("request", (request) => hosts.add(new URL(request.url()).hostname));
-    await ctx.route("**/*", (route) => {
-      const url = new URL(route.request().url());
-      return allowedHosts.has(url.hostname) ? route.continue() : route.abort();
-    });
     await ctx.addInitScript(() => {
       window.policyViolations = [];
       addEventListener("securitypolicyviolation", (event) => window.policyViolations.push(event.effectiveDirective));
@@ -223,13 +220,6 @@ async function smoke() {
       assert.equal(createHash("sha256").update(await response.body()).digest("hex"), RESUME_SHA256);
     });
 
-    await check("local API disconnected state and no counted activity", async () => {
-      await visit(page, "/skills#activity", "skills-page");
-      await page.getByText(/once the GitHub connection is configured/).waitFor();
-      assert.equal((await page.getByTestId("github-calendar-total").innerText()).trim(), "Not connected yet");
-      assert.equal(await page.getByRole("group", { name: "GitHub contribution calendar" }).count(), 0);
-    });
-
     await check("skill tabs and labelled panel work with the keyboard", async () => {
       await visit(page, "/skills", "skills-page");
       const tabs = page.getByRole("tablist", { name: "Skill families" }).getByRole("tab");
@@ -245,70 +235,93 @@ async function smoke() {
     });
     await ctx.close();
 
-    const mocked = await context(desktop);
-    const calendarPage = await mocked.newPage();
-    await check("calendar loading, success, stale, malformed and cold error states", async () => {
-      const base = { login: "test-login", status: "ok", total: 4, stale: false,
-        weeks: [[{ date: "2026-11-26", count: 4, level: "FIRST_QUARTILE", weekday: 4 }]],
-        fetched_at: "2026-11-28T13:20:00Z",
-      };
-      let current = base;
-      let unblock;
-      const gate = new Promise((resolve) => { unblock = resolve; });
-      const refresh = [];
-      await mocked.route("**/api/github/contributions**", async (route) => {
-        refresh.push(new URL(route.request().url()).searchParams.get("refresh"));
-        await gate;
-        await route.fulfill({ json: current, headers: { "Access-Control-Allow-Origin": BASE } });
-      });
-      await visit(calendarPage, "/skills#activity", "skills-page");
-      assert.equal(await calendarPage.getByTestId("github-calendar-refresh-button").isDisabled(), true);
-      assert.equal(await calendarPage.getByTestId("github-calendar-unavailable").count(), 0);
-      unblock();
-      const calendar = calendarPage.getByRole("group", { name: "GitHub contribution calendar" });
-      const contributionDay = calendar.getByRole("button", { name: /4 contributions/ });
-      await contributionDay.waitFor();
-      await contributionDay.press("Enter");
-      assert.match(await calendarPage.getByTestId("github-calendar-day-detail").innerText(), /4 contributions/);
-      current = { ...base, stale: true };
-      await calendarPage.getByTestId("github-calendar-refresh-button").click();
-      await calendarPage.getByTestId("github-calendar-refresh-failed").waitFor();
-      assert.equal(refresh.at(-1), "true");
-      await contributionDay.waitFor();
-      current = { ...base, fetched_at: "malformed" };
-      await calendarPage.getByTestId("github-calendar-refresh-button").click();
-      await calendarPage.getByTestId("github-calendar-refresh-failed").waitFor();
-      await contributionDay.waitFor();
-      assert.deepEqual(refresh.slice(-2), ["true", "true"]);
-      current = { login: "test-login", status: "error", error_kind: "auth" };
-      assert.equal((await calendarPage.reload()).status(), 200);
-      await calendarPage.getByText(/GitHub rejected the access token/).waitFor();
-      assert.equal(await calendarPage.getByRole("group", { name: "GitHub contribution calendar" }).count(), 0);
-    });
-    await mocked.close();
+    for (const viewport of [desktop, { width: 390, height: 844 }]) {
+      const snapshotContext = await context(viewport);
+      const calendarPage = await snapshotContext.newPage();
+      await check(`embedded calendar, refresh and offline fallback at ${viewport.width}px`, async () => {
+        const time = Date.now();
+        const seed = exampleSnapshot(time - 20_000);
+        const updated = exampleSnapshot(time - 10_000, 2);
+        let requests = 0;
+        let onRequest;
+        let nextReply = updated;
+        const waitForRequest = async (label, action) => {
+          let timer;
+          const requested = new Promise((resolve, reject) => {
+            onRequest = resolve;
+            timer = setTimeout(() => reject(new Error(`${label}: the snapshot request did not start`)), 20_000);
+          });
+          try {
+            const [, release] = await Promise.all([action(), requested]);
+            return release;
+          } finally {
+            clearTimeout(timer);
+          }
+        };
 
-    const waking = await context(desktop);
-    const wakingPage = await waking.newPage();
-    await check("Render wake page keeps loading and recovers after one retry", async () => {
-      await wakingPage.clock.install();
-      let attempts = 0;
-      await waking.route("**/api/github/contributions**", async (route) => {
-        const headers = { "Access-Control-Allow-Origin": BASE };
-        if (++attempts === 1) {
-          await route.fulfill({ contentType: "text/html", body: "<p>Starting service</p>", headers });
-        } else {
-          await route.fulfill({ headers, json: { login: "test-login", status: "unconfigured" } });
+        // CI runs without secrets. Inject the test-only fixture into the HTML document,
+        // the same place a production build puts its validated real snapshot.
+        await snapshotContext.route((url) => url.pathname === "/skills", async (route) => {
+          const response = await route.fetch();
+          const body = (await response.text()).replace(
+            /<script type="application\/json" id="github-calendar-snapshot">[^<]*<\/script>/, ""
+          ).replace("</head>", `<script type="application/json" id="github-calendar-snapshot">${JSON.stringify(seed)}</script></head>`);
+          await route.fulfill({ response, body });
+        });
+        await snapshotContext.route("**/api/calendar-snapshot", async (route) => {
+          requests += 1;
+          await new Promise((resolve) => onRequest(resolve));
+          await route.fulfill({ json: nextReply });
+        });
+
+        await visit(calendarPage, "/skills#activity", "skills-page");
+        const graph = calendarPage.getByRole("group", { name: "GitHub contribution calendar" });
+        const refresh = calendarPage.getByTestId("github-calendar-refresh-button");
+        const timestamp = calendarPage.getByTestId("github-calendar-refreshed").locator("time");
+        const verify = async (snapshot) => {
+          await graph.waitFor();
+          assert.equal(await graph.getByRole("button").count(), 365);
+          assert.equal(await timestamp.getAttribute("datetime"), snapshot.fetched_at);
+          assert.match(await calendarPage.getByTestId("github-calendar-total").innerText(), new RegExp(String(snapshot.total)));
+          assert.equal(await calendarPage.getByTestId("github-calendar-unavailable").count(), 0);
+          assert.equal(await calendarPage.getByText(/Not connected yet|Not yet refreshed|Couldn.t refresh/).count(), 0);
+          assert.equal(await refresh.locator(".animate-spin").count(), 0);
+        };
+        await verify(seed);
+        assert.equal(requests, 0);
+        await calendarPage.reload();
+        await verify(seed);
+        assert.equal(requests, 0);
+        const day = graph.getByRole("button", { name: /^1 contribution / }).last();
+        await day.press("Enter");
+        assert.match(await calendarPage.getByTestId("github-calendar-day-detail").innerText(), /1 contribution/);
+
+        const release = await waitForRequest("Manual refresh", () => refresh.click());
+        await calendarPage.waitForFunction(() =>
+          document.querySelector('[data-testid="github-calendar-refresh-button"]').disabled);
+        await verify(seed);
+        await refresh.click({ force: true });
+        assert.equal(requests, 1);
+        release();
+        await calendarPage.waitForFunction((value) =>
+          document.querySelector('[data-testid="github-calendar-refreshed"] time')?.dateTime === value, updated.fetched_at);
+        await verify(updated);
+        assert.match(await calendarPage.getByTestId("github-calendar-day-detail").innerText(), /2 contributions/);
+
+        for (const invalid of [{ status: "unavailable" }, seed]) {
+          nextReply = invalid;
+          const finish = await waitForRequest("Follow-up refresh", () => refresh.click());
+          await verify(updated);
+          finish();
+          await calendarPage.waitForFunction(() =>
+            !document.querySelector('[data-testid="github-calendar-refresh-button"]').disabled);
+          await verify(updated);
         }
+        assert.equal(requests, 3);
+
       });
-      await visit(wakingPage, "/skills#activity", "skills-page");
-      await wakingPage.waitForFunction(() => document.querySelector('[data-testid="github-calendar-refresh-button"]').disabled);
-      assert.equal(attempts, 1);
-      assert.equal(await wakingPage.getByTestId("github-calendar-unavailable").count(), 0);
-      await wakingPage.clock.fastForward(46_000);
-      await wakingPage.getByText(/once the GitHub connection is configured/).waitFor();
-      assert.equal(attempts, 2);
-    });
-    await waking.close();
+      await snapshotContext.close();
+    }
 
     const reduced = await context({ width: 390, height: 844 }, {
       reducedMotion: "reduce", colorScheme: "dark", deviceScaleFactor: 2,

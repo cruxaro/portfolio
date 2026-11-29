@@ -60,7 +60,7 @@ export default function Home() {
       </section>
 
       <section className="px-6 py-24 text-center">
-        <SectionHead title="Commit by commit." it="In the open." sub="My GitHub activity for the last twelve months, pulled live from GitHub." />
+        <SectionHead title="Commit by commit." it="In the open." sub="My GitHub activity for the last twelve months, from the latest saved snapshot." />
         <div className="mt-9 flex flex-wrap justify-center gap-3">
           <Pill to="/skills#activity" testId="home-github-activity-button">See the activity</Pill>
           <Pill to="/skills" tone="ink" testId="home-skills-button">Technical skills</Pill>

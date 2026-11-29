@@ -1,6 +1,6 @@
 # Production operations
 
-The public site is [sidbajoji.dev](https://sidbajoji.dev). Cloudflare Pages Free serves project `sidbajoji`, with the assigned [Pages hostname](https://sidbajoji.pages.dev). Render Free runs the [FastAPI service](https://sidbajoji-api.onrender.com). Both build from `main` in the private `orivstelq/portfolio` repository. Cloudflare Registrar manages the domain. The site uses HTTPS and a process-local calendar cache.
+The public site is [sidbajoji.dev](https://sidbajoji.dev). Cloudflare Pages Free serves project `sidbajoji`, with the assigned [Pages hostname](https://sidbajoji.pages.dev). Render Free runs the [legacy FastAPI service](https://sidbajoji-api.onrender.com). Both build from `main` in the private `orivstelq/portfolio` repository. The scheduled calendar Worker and durable KV snapshot are provisioned separately.
 
 ## Cloudflare Pages
 
@@ -10,9 +10,19 @@ In **Workers & Pages → sidbajoji → Settings → Build**, verify Git integrat
 corepack yarn install --frozen-lockfile --non-interactive && corepack yarn build
 ```
 
-Set the production variables through the project's **Settings → Variables and Secrets**. `REACT_APP_BACKEND_URL` is the public API origin and is embedded in the build. Use `NODE_VERSION` to select the verified Node release documented in the README. If Pages injects an install step ahead of the command, set `SKIP_DEPENDENCY_INSTALL` to enable skipping it, so Corepack handles the frozen install. The package manifest pins Yarn Classic. Keep the GitHub calendar PAT out of Pages. Confirm the apex is active under **Custom domains**. [Build configuration](https://developers.cloudflare.com/pages/configuration/build-configuration/) · [Build image](https://developers.cloudflare.com/pages/configuration/build-image/)
+Set the production variables through the project's **Settings → Variables and Secrets**. `REACT_APP_BACKEND_URL` supplies the legacy API origin for the first-build fallback. Use `NODE_VERSION` to select the verified Node release documented in the README. If Pages injects an install step ahead of the command, set `SKIP_DEPENDENCY_INSTALL` to enable skipping it, so Corepack handles the frozen install. Keep the GitHub calendar PAT out of Pages. Confirm the apex is active under **Custom domains**. [Build configuration](https://developers.cloudflare.com/pages/configuration/build-configuration/) · [Build image](https://developers.cloudflare.com/pages/configuration/build-image/)
 
 The build writes route-specific HTML, `sitemap.xml`, and `404.html`. Pages serves extensionless routes from the generated files. Keep the Pages default route matching. `public/_headers` is copied into the static output. The hosted Pages rules apply to static responses. [Route matching](https://developers.cloudflare.com/pages/configuration/serving-pages/) · [Custom headers](https://developers.cloudflare.com/pages/configuration/headers/)
+
+### Provision and seed the calendar
+
+1. In Cloudflare, create a Workers KV namespace on the existing Free plan. Copy `frontend/worker/wrangler.toml.example` to the ignored `frontend/worker/wrangler.toml` and enter the production namespace ID. The config binds it as `CALENDAR_SNAPSHOTS`, sets an hourly trigger at minute 17 UTC, and routes only `sidbajoji.dev/api/calendar-snapshot` to the Worker. Pages continues to serve the website.
+2. From the project root, deploy with the Cloudflare CLI using `wrangler deploy --config frontend/worker/wrangler.toml`. Add a dedicated expiring GitHub token for `orivstelq` in the Worker's encrypted secrets, named `GITHUB_TOKEN`. Use the minimum read access needed for the query. The Dashboard secret form or `wrangler secret put GITHUB_TOKEN --config frontend/worker/wrangler.toml` keeps the value out of tracked files and command history.
+3. Wait for the first successful cron run, then verify that `https://sidbajoji.dev/api/calendar-snapshot` returns the intended account, a complete calendar and a recent `fetched_at`. The route is read-only and serves no GitHub credentials. Initial cron configuration can take time to propagate.
+4. Promote the Pages build after the Worker is seeded. The build detects `CF_PAGES=1` and `CF_PAGES_BRANCH=main` and requires a snapshot. It embeds the newest valid copy from the Worker and the previous published build. With neither copy available, it tries the legacy Render endpoint once before failing the build. Set `CALENDAR_REQUIRE_SNAPSHOT=1` to apply the same requirement to another build target. `CALENDAR_SNAPSHOT_FILE` supports an explicit validated snapshot for a local build.
+5. After publishing, open a private browser window and block the snapshot API. Verify the graph renders on `/skills#activity` and after a reload, with the original last-updated time. Unblock it and use Refresh to verify delivery of the latest stored copy. Inspect the Worker schedule and logs if the saved timestamp stops advancing. Keep the KV key during rollbacks and token rotation.
+
+The scheduled Worker attempts one GraphQL read each hour, independent of visitor traffic. Failed invocations leave the KV key intact. Edge propagation can delay visibility of a new write. Rotate the Worker token through Worker Secrets and verify the next successful cron run before revoking the previous token. [Cloudflare Cron Triggers](https://developers.cloudflare.com/workers/configuration/cron-triggers/) · [Workers routes](https://developers.cloudflare.com/workers/configuration/routing/routes/) · [KV limits](https://developers.cloudflare.com/kv/platform/limits/)
 
 ## Render
 
@@ -25,11 +35,11 @@ python -m uvicorn server:app --host 0.0.0.0 --port "$PORT"
 
 The first line is the build command and the second is the start command. In **Environment**, verify `PYTHON_VERSION` selects the tested Python release, `GITHUB_USERNAME` identifies the intended public profile, and `CORS_ORIGINS` lists the exact apex HTTPS origin. Render supplies `PORT`. Store `GITHUB_TOKEN` exclusively in Render for production. Use a dedicated, expiring fine-grained token with the minimum public-read access needed for the query. [Python version](https://render.com/docs/python-version) · [Deploy settings](https://render.com/docs/deploys)
 
-Free services can spin down after inactivity and take about a minute to wake. A process restart clears the calendar cache. The frontend gives a visible visit one retry and keeps the last successful data for that visit. [Render Free limitations](https://render.com/docs/free#spinning-down-on-idle)
+Free services can spin down after inactivity and take about a minute to wake. A process restart clears the legacy API cache. Render cold starts are outside the browser's calendar path. [Render Free limitations](https://render.com/docs/free#spinning-down-on-idle)
 
 ### Token rotation
 
-Create the replacement token in GitHub. Update only the service's `GITHUB_TOKEN` in Render, apply the environment change, and load Skills on the apex. Confirm the calendar receives live data, then revoke the old token in GitHub. Keep token values out of commit history, screenshots, shell arguments, and support logs.
+For the legacy API, update its own `GITHUB_TOKEN` in Render, apply the environment change, and verify the legacy API before revoking its old token. Keep token values out of commit history, screenshots, shell arguments, and support logs.
 
 ## Dashboard redirects and analytics
 
@@ -47,9 +57,9 @@ Test both redirects using `/projects/bevsense?source=redirect-check`. The final 
 1. Review the local commit and authorize a push. Keep automatic production deployment paused during review if a push would otherwise deploy immediately. Run both [CI jobs](../.github/workflows/ci.yml) on the approved change before promoting it to production.
 2. Verify the dashboard settings above and disable analytics injection before applying the enforced frontend policy. Promote the approved commit in Pages and Render. Record the prior successful deployment for each service.
 3. Check all 11 routes by direct load and refresh, both missing routes with HTTP 404, `robots.txt`, `sitemap.xml`, canonical and social tags in raw HTML, and the absolute preview image. Recheck media and the served PDF with [the checksum manifest](media.sha256).
-4. Check frontend security headers, console and CSP violations, theme and reduced motion, clipboard and links, and a single visitor-driven calendar refresh. Check the API health, allowed apex CORS, rejection of an unlisted origin, and the live calendar. Verify the redirects, HTTPS, and absence of the analytics beacon. Use a normal visit after inactivity to observe provider wake-up.
+4. Check frontend security headers, console and CSP violations, theme and reduced motion, clipboard and links, and a single visitor-driven calendar refresh. Verify the last-updated time, the calendar's behavior with its snapshot endpoint blocked, the redirects, HTTPS, and absence of the analytics beacon.
 5. To roll back Pages, open **Deployments → All deployments**, select the prior successful production build, then **Rollback to this deployment**. On Render, select the prior successful deployment and **Rollback**. Verify the restored environment and token behavior, since rollback can reuse deployment-specific settings. Review auto-deploy before re-enabling it. Repeat the health, page, and calendar checks. [Pages rollback](https://developers.cloudflare.com/pages/configuration/rollbacks/) · [Render rollback](https://render.com/docs/rollbacks)
 
 Use the [README](../README.md) for localhost, and run lint, tests, both audits, Chromium, and integrity checks before future updates. When changing the approved frontend host, API origin, or theme provider, review and retest the CSP and CORS configuration together.
 
-For the Phase 7 review, run both CI jobs on the approved revision before promoting the Cloudflare Pages build. The existing Render service and environment can continue serving the calendar. Verify the font requests are same-origin, the portrait selects an appropriate WebP candidate, and the rollback version remains available. Rerun the homepage Lighthouse presets against the apex and compare to the recorded live baseline in [Known issues](KNOWN_ISSUES.md).
+Run both CI jobs on the approved revision before promoting the Cloudflare Pages build. Verify the font requests are same-origin, the portrait selects an appropriate WebP candidate, and the rollback version remains available. Rerun the homepage Lighthouse presets against the apex and compare to the recorded live baseline in [Known issues](KNOWN_ISSUES.md).

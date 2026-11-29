@@ -11,7 +11,7 @@
 | Academic statistics | Count-up: 3.50, 3.88, $80,000, 5, 3+ | `components/home/Stats.jsx` |
 | Certifications | Listed with status | `pages/Education.jsx` (`#certifications`), `content/profile.js` (`certifications`) |
 | Technical skills | Grouped skills | `pages/Skills.jsx`, `content/profile.js` |
-| GitHub calendar | Live last-12-months calendar, tooltips, Refresh with a five-minute success cooldown, separate failure cooldown, last-good fallback and failure note | `components/site/GithubCalendar.jsx`, `backend/server.py` |
+| GitHub calendar | Saved last-12-months calendar with tooltips and a last-updated time. The hourly Worker updates durable storage. Refresh reads the latest saved copy while keeping the graph visible. | `components/site/GithubCalendar.jsx`, `frontend/worker/calendar.mjs` |
 | BevSense | Case study, live demo https://bevsense.netlify.app/ | `content/projects.js`, `pages/CaseStudy.jsx`, `components/art/Covers.jsx` |
 | Unlink | Case study, no public link | same |
 | StudySpace | Case study, repo https://github.com/orivstelq/studyspace, wordmark plate | same |

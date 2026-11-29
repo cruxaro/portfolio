@@ -2,7 +2,7 @@
 
 ## Local boundary
 
-- GitHub authentication stays in the backend. The fixed GraphQL endpoint receives the token in the HTTPS authorization header. Calendar failure logs contain the category and exception class only. The backend template uses a blank token.
+- GitHub authentication stays in the calendar Worker and optional legacy backend. The fixed GraphQL endpoint receives the token through the HTTPS authorization header. The Worker publishes only validated public calendar data. Its token stays in Worker Secrets and is excluded from Pages build settings.
 - The frontend API base is public build-time configuration. Keep secrets out of the frontend environment and use a private backend dotenv file for local work.
 - The web server and API bind to `127.0.0.1` for local work. The FastAPI API uses exact CORS origins, allows GET and standard safelisted headers, and disables browser credentials. Interactive docs and OpenAPI are disabled.
 - GitHub requests have a 10-second deadline and one shared in-flight task per API worker. Failures trigger a cooldown of at least 60 seconds. A valid GitHub retry interval or exhausted-quota reset extends the cooldown. The last successful response stays available as stale during a failure.
@@ -11,7 +11,7 @@
 
 ## Production response policy
 
-Pages reads `frontend/public/_headers`. The CSP permits same-origin scripts, stylesheets and fonts, one hash for the existing next-themes bootstrap, local images and inline data images, and API connections to the Render service. Inline style attributes support current React and Framer Motion behavior. Inline style elements and general inline scripts remain restricted. The browser suite adds a loopback API origin for fixtures, checks for CSP violations, and verifies the exact executable inline hash against the header. Recheck the hash after changes to the JavaScript build.
+Pages reads `frontend/public/_headers`. The CSP permits same-origin scripts, stylesheets and fonts, one hash for the existing next-themes bootstrap, local images and inline data images, and same-origin connections to the snapshot endpoint. Inline style attributes support current React and Framer Motion behavior. Inline style elements and general inline scripts remain restricted. The browser suite adds a loopback API origin for fixtures, checks for CSP violations, and verifies the exact executable inline hash against the header. Recheck the hash after changes to the JavaScript build.
 
 The Pages configuration denies framing and disables camera, microphone, and geolocation. HSTS is scoped to the apex. The API adds a restrictive JSON-response policy, frame denial, nosniff, and no-referrer responses. Render terminates production TLS. Keep the production origin allowlist explicit. Chromium observed the Cloudflare beacon in deployed HTML on November 29, 2026 and the live CSP blocked it before download. See the deployment runbook for the remaining edge configuration check.
 

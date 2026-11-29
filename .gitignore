@@ -94,6 +94,10 @@ android-sdk/
 .pypirc
 .netrc
 .aws/
+.dev.vars
+.dev.vars.*
+.wrangler/
+/frontend/worker/wrangler.toml
 *.key
 *.p12
 *.pfx

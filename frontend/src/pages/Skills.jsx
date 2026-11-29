@@ -98,7 +98,7 @@ export default function Skills() {
         <SkillExplorer />
       </section>
       <section className="scroll-mt-24 px-4 py-24 sm:px-11" id="activity">
-        <SectionHead title="Commit by commit." it="In the open." sub="Live from the official GitHub API. Hover, tap or tab through any day." className="mb-12" />
+        <SectionHead title="Commit by commit." it="In the open." sub="The latest saved snapshot from the GitHub API. Hover, tap or tab through any day." className="mb-12" />
         <div className="mx-auto max-w-6xl">
           <GithubCalendar />
         </div>

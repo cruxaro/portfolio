@@ -1,13 +1,5 @@
 /* global expect, test */
-import { CALENDAR_TIMEOUT_MS, calendarRetryDelay, parseCalendar } from "./githubCalendar";
-
-test("budgets two finite requests for Render wake-up", () => {
-  expect(CALENDAR_TIMEOUT_MS).toBe(40_000);
-  expect(calendarRetryDelay(0, { name: "CalendarWakePage" })).toBe(45_000);
-  expect(calendarRetryDelay(0, { response: { status: 503 } })).toBe(45_000);
-  expect(calendarRetryDelay(0, { code: "ECONNABORTED" })).toBe(1_000);
-  expect(calendarRetryDelay(0, new Error("Invalid JSON"))).toBe(1_000);
-});
+import { parseCalendar } from "./githubCalendar";
 
 const day = { date: "2026-11-26", count: 4, level: "FIRST_QUARTILE", weekday: 4 };
 const ok = {

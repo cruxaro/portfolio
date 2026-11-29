@@ -20,7 +20,7 @@ Personal portfolio for **Sidharth Bajoji**, software developer in Austin, Texas 
 ## Conventions
 - Components: named exports; pages: default exports. Keep components small.
 - Every interactive or key-information element has a kebab-case `data-testid`.
-- Frontend calls the calendar at `REACT_APP_BACKEND_URL` + `/api/...`. A blank base means same origin.
+- The calendar uses a build-embedded snapshot first and reads newer snapshots from same-origin `/api/calendar-snapshot`. The legacy backend URL is a first-production-build fallback.
 - Backend routes are all prefixed `/api`. Config comes from environment variables only.
 - `useEffect` bodies are blocks that return nothing or a cleanup function.
 - Read API data defensively (optional chaining, defaults); a failed API call must not blank the page.

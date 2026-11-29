@@ -1,0 +1,16 @@
+name = "sidbajoji-calendar"
+main = "calendar.mjs"
+compatibility_date = "2026-11-29"
+workers_dev = false
+preview_urls = false
+
+[[routes]]
+pattern = "sidbajoji.dev/api/calendar-snapshot"
+zone_name = "sidbajoji.dev"
+
+[triggers]
+crons = ["17 * * * *"]
+
+[[kv_namespaces]]
+binding = "CALENDAR_SNAPSHOTS"
+id = "<production namespace ID>"

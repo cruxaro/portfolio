@@ -12,7 +12,7 @@ test -e .env || cp .env.example .env
 HOST=127.0.0.1 PORT=3000 BROWSER=none corepack yarn start
 ```
 
-`REACT_APP_BACKEND_URL` is a public build-time setting. The local template points at `http://127.0.0.1:8001`. An unset or empty base uses same-origin `/api` routes. Restart the dev server or rebuild after changing it.
+`REACT_APP_BACKEND_URL` is a public Pages build setting for bootstrapping from the legacy API. The browser reads calendar updates from the same origin. To build locally with a populated calendar, set `CALENDAR_SNAPSHOT_FILE` to a validated, genuine JSON snapshot in an ignored directory.
 
 ```sh
 corepack yarn run eslint src

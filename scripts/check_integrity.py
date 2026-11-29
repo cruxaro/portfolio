@@ -71,13 +71,19 @@ def check_metadata(build):
     urls = [node.text for node in ElementTree.parse(build / "sitemap.xml").iterfind("{*}url/{*}loc")]
     require(urls == [origin + path for path in seo["routes"]], "Sitemap URLs differ from public routes")
     require(f"Sitemap: {origin}/sitemap.xml" in (build / "robots.txt").read_text(), "Missing sitemap discovery")
+    snapshot_file = build / "calendar-snapshot.json"
+    snapshot = snapshot_file.read_text() if snapshot_file.is_file() else None
+    snapshot_tag = re.compile(r'<script type="application/json" id="github-calendar-snapshot">([^<]*)</script>')
+    expected_calendar = [snapshot] if snapshot else []
     for route in seo["routes"]:
         file = build / ("index.html" if route == "/" else route[1:] + ".html")
         html = file.read_text()
+        require(snapshot_tag.findall(html) == expected_calendar, f"Invalid embedded calendar for {route}")
         require(html.count(f'<link rel="canonical" href="{origin + route}">') == 1, f"Invalid canonical for {route}")
         for key in ("og:image", "twitter:image"):
             require(f'{key}" content="{origin + seo["image"]}"' in html, f"Missing absolute preview for {route}")
     missing = (build / "404.html").read_text()
+    require(snapshot_tag.findall(missing) == expected_calendar, "Invalid embedded calendar for the 404 shell")
     require('name="robots" content="noindex, follow"' in missing and 'rel="canonical"' not in missing,
             "404 must be noindex with no canonical")
     home = (build / "index.html").read_text()

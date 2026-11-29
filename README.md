@@ -1,6 +1,6 @@
 # Sidharth Bajoji's portfolio
 
-React single-page portfolio with a FastAPI service for the GitHub contribution calendar. Production uses Cloudflare Pages and Render. Start both processes on loopback for local review. [Live site](https://sidbajoji.dev) · [Production runbook](docs/DEPLOYMENT.md)
+React single-page portfolio served by Cloudflare Pages. The contribution calendar starts from a saved GitHub snapshot. A scheduled Worker publishes updates, and the legacy FastAPI service runs on Render. [Live site](https://sidbajoji.dev) · [Production runbook](docs/DEPLOYMENT.md)
 
 [Architecture](docs/ARCHITECTURE.md) · [Design](docs/DESIGN_SYSTEM.md) · [Features](docs/FEATURES.md) · [Assets](docs/ASSETS.md) · [Security](docs/SECURITY.md) · [Hosting](docs/DEPLOYMENT.md) · [Known issues](docs/KNOWN_ISSUES.md) · [Changelog](CHANGELOG.md)
 
@@ -41,9 +41,9 @@ curl -fsS http://127.0.0.1:8001/api/github/contributions
 
 The expected blank-token responses are `{"message":"ok"}` and a calendar payload with `status: "unconfigured"`.
 
-### Enable the live calendar
+### Preview the calendar with a saved snapshot
 
-Edit `backend/.env` locally. Set `GITHUB_USERNAME=orivstelq`, keep `CORS_ORIGINS=http://127.0.0.1:3000` for local use, and fill `GITHUB_TOKEN` with a short-lived, fine-grained GitHub PAT with public read access. Apply `chmod 600 backend/.env`. Keep the token out of the frontend, command history, and shared logs. Stop the backend and start it again from `backend/` with `env -u GITHUB_TOKEN .venv/bin/python -m uvicorn server:app --host 127.0.0.1 --port 8001` so the dotenv value takes effect. Verify `status: "ok"` and check the visible calendar against your GitHub profile. [GitHub GraphQL authentication](https://docs.github.com/en/graphql/guides/forming-calls-with-graphql#authenticating-with-graphql)
+The development server can display the GitHub profile link without a snapshot. To review the populated first render, save genuine JSON from the deployed snapshot endpoint or the configured legacy API to an ignored file and pass its absolute path as `CALENDAR_SNAPSHOT_FILE` when building. Use the production-like server described below. The embedded data loads even when the snapshot endpoint is unavailable. Production Worker configuration and server-side token rotation are in the [runbook](docs/DEPLOYMENT.md#provision-and-seed-the-calendar).
 
 ## Verify
 
@@ -51,6 +51,7 @@ From the project root:
 
 ```sh
 GITHUB_TOKEN= backend/.venv/bin/python -m unittest discover -s tests -v
+node --test tests/calendar-snapshot.test.cjs
 backend/.venv/bin/python -m pip check
 python3.13 scripts/check_integrity.py
 ```

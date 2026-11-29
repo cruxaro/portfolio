@@ -1,6 +1,6 @@
 # Architecture
 
-Cloudflare Pages serves the public apex and Render runs the FastAPI service. The React SPA owns client routing and renders the local media and content modules. The Skills calendar sends a GET to `${REACT_APP_BACKEND_URL}/api/github/contributions`. FastAPI sends a fixed GraphQL query over HTTPS to `api.github.com` when GitHub is configured. Fonts and images are served from the site origin.
+Cloudflare Pages serves the React portfolio, local media, and fonts. A Worker serves the same-origin calendar snapshot route and refreshes its durable store on a schedule. Render continues to run the optional legacy FastAPI integration.
 
 ## Frontend
 
@@ -29,7 +29,7 @@ The build generates a copy of the same client shell for each public route, with 
 
 | Setting | Use |
 |---|---|
-| `REACT_APP_BACKEND_URL` | Public frontend build-time API base. A blank value means same origin. |
+| `REACT_APP_BACKEND_URL` | Public base URL for the legacy API, used during the first Pages production build only if neither published snapshot is available. |
 | `GITHUB_USERNAME` | Validated login. Defaults to the portfolio's existing account. |
 | `GITHUB_TOKEN` | Optional server-side credential. A blank value disables upstream calls. |
 | `CORS_ORIGINS` | Comma-separated exact HTTP(S) origins. Defaults to the loopback frontend. An empty value allows same-origin use. |
@@ -38,4 +38,10 @@ The API validates the GitHub calendar before publishing it. A successful fetch i
 
 Responses have one of three statuses. `unconfigured` carries the profile link. `ok` carries the total, weeks, timestamp, and stale flag, with an optional refresh note. `error` on an empty cache carries an auth, rate-limit, or upstream category. A failed fetch with prior data returns the previous response as stale.
 
-The browser validates responses, uses a 40-second transport timeout and one transport retry, and retains a valid calendar for the visit. An HTML wake page or gateway 502, 503 or 504 delays the single retry for 45 seconds. Other transport failures retry after one second. The disconnected and cold error states render date positions without contribution counts.
+### Contribution calendar delivery
+
+The production calendar starts with a validated public snapshot embedded in the generated HTML. The React component reads it synchronously on first render, including after navigation from another route. It reads a newer copy from the same-origin snapshot API in the background when its initial copy is over an hour old or when a reader clicks Refresh. The mounted calendar also checks at hourly intervals. The browser preserves the displayed graph and original timestamp if a read fails or delivers an older copy.
+
+A Cloudflare Worker runs each hour, queries GitHub GraphQL, validates the account, date range, day ordering and totals, and writes one non-expiring KV record after success. A failed GitHub request leaves KV untouched. The Worker serves stored JSON on the snapshot route. An ordinary browser visit never starts a GitHub or Render request.
+
+Production Pages builds use the latest valid copy returned by the Worker or the published build snapshot. The legacy Render API is used only when neither is available for the first rollout. Production builds without any valid snapshot fail before publication. Local and CI builds can use the profile link without a snapshot, or use `CALENDAR_SNAPSHOT_FILE` to inspect a genuine snapshot file.

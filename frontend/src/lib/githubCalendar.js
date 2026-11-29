@@ -4,12 +4,11 @@ const LEVELS = new Set([
 const LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/;
 const ERROR_KINDS = new Set(["auth", "rate_limit", "upstream"]);
 
-export const CALENDAR_TIMEOUT_MS = 40_000;
-
-export const calendarRetryDelay = (_attempt, error) =>
-  error?.name === "CalendarWakePage" || [502, 503, 504].includes(error?.response?.status)
-    ? 45_000
-    : 1_000;
+export const SNAPSHOT_PATH = "/api/calendar-snapshot";
+export const SNAPSHOT_FILE = "/calendar-snapshot.json";
+export const SNAPSHOT_ELEMENT_ID = "github-calendar-snapshot";
+export const SNAPSHOT_INTERVAL_MS = 60 * 60_000;
+export const SNAPSHOT_LOGIN = "orivstelq";
 
 const isCount = (value) => Number.isInteger(value) && value >= 0 && value <= 2 ** 31 - 1;
 
@@ -67,4 +66,42 @@ export function parseCalendar(payload) {
     ...base, stale, total, weeks, fetched_at,
     refresh_note: typeof refresh_note === "string" ? refresh_note : undefined,
   };
+}
+
+export function parseSnapshot(payload, now = Date.now()) {
+  const data = parseCalendar(payload);
+  if (data?.status !== "ok" || data.login !== SNAPSHOT_LOGIN || data.stale) return null;
+  const fetched = Date.parse(data.fetched_at);
+  if (fetched > now + 5 * 60_000) return null;
+
+  const days = data.weeks.flat();
+  if (days.length < 365 || days.length > 367) return null;
+  // A valid zero-contribution year still has an entry for every day.
+  for (let index = 0; index < days.length; index += 1) {
+    const midnight = Date.parse(days[index].date);
+    if (index > 0 && midnight - Date.parse(days[index - 1].date) !== 86_400_000) return null;
+  }
+  const endOfWindow = Date.parse(days.at(-1).date);
+  const ageOfWindow = fetched - endOfWindow;
+  if (ageOfWindow < -86_400_000 || ageOfWindow >= 2 * 86_400_000
+      || days.reduce((sum, day) => sum + day.count, 0) !== data.total) return null;
+  delete data.refresh_note;
+  return data;
+}
+
+export function newerSnapshot(previous, received) {
+  if (!previous || (received && Date.parse(received.fetched_at) > Date.parse(previous.fetched_at))) {
+    return received;
+  }
+  return previous;
+}
+
+export function embeddedSnapshot(document) {
+  const value = document.getElementById(SNAPSHOT_ELEMENT_ID)?.textContent;
+  if (!value) return undefined;
+  try {
+    return parseSnapshot(JSON.parse(value)) ?? undefined;
+  } catch {
+    return undefined;
+  }
 }

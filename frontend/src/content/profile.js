@@ -185,7 +185,7 @@ export const navGroups = [
     label: "Background",
     items: [
       { label: "Technical skills", to: "/skills", hint: "Stack, grouped by what it's for" },
-      { label: "GitHub activity", to: "/skills#activity", hint: "Last 12 months, live" },
+      { label: "GitHub activity", to: "/skills#activity", hint: "Last 12 months of activity" },
       { label: "Education", to: "/education", hint: "Information Systems, Texas State" },
       { label: "Certifications", to: "/education#certifications", hint: "AI and ML coursework" },
     ],

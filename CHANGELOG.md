@@ -2,6 +2,12 @@
 
 Based on the project records (`memory/PRD.md`, test reports). Dates are when each round was implemented.
 
+## 2026-11-29 - Persistent GitHub calendar
+
+- Embedded a validated GitHub snapshot in production HTML for the calendar's first render.
+- Added hourly GraphQL refresh with a durable last-success copy and same-origin snapshot reads.
+- Preserved the graph and its original timestamp during slow or failed refreshes.
+
 ## 2026-11-29 - Performance and accessibility
 
 - Split non-home pages into route chunks and kept navigation and footer mounted during navigation.
