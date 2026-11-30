@@ -32,40 +32,39 @@ function json(body, status = 200) {
   });
 }
 
-async function fetchGitHub(token) {
-  if (!token) throw new Error("GitHub calendar refresh requires a Worker secret");
+async function fetchGitHub(token, report) {
   const now = Date.now();
-  let payload;
-  try {
-    const response = await fetch("https://api.github.com/graphql", {
-      method: "POST",
-      redirect: "error",
-      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-        "User-Agent": "portfolio-calendar",
+  report("github_request");
+  const response = await fetch("https://api.github.com/graphql", {
+    method: "POST",
+    // workerd supports manual redirects. Reject 3xx below instead of forwarding the token.
+    redirect: "manual",
+    signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+      "User-Agent": "portfolio-calendar",
+    },
+    body: JSON.stringify({
+      query: QUERY,
+      variables: {
+        login: SNAPSHOT_LOGIN,
+        from: new Date(now - YEAR_MS).toISOString(),
+        to: new Date(now).toISOString(),
       },
-      body: JSON.stringify({
-        query: QUERY,
-        variables: {
-          login: SNAPSHOT_LOGIN,
-          from: new Date(now - YEAR_MS).toISOString(),
-          to: new Date(now).toISOString(),
-        },
-      }),
-    });
-    if (!response.ok) throw new Error("GitHub did not serve the calendar");
-    payload = await response.json();
-  } catch {
-    throw new Error("GitHub calendar request failed");
-  }
+    }),
+  });
+  report("github_http", { status: response.status });
+  if (!response.ok) throw new Error("GitHub did not serve the calendar");
+  report("github_json");
+  const payload = await response.json();
   const user = payload?.data?.user;
   const calendar = user?.contributionsCollection?.contributionCalendar;
   const errors = payload?.errors;
-  if ((errors !== undefined && (!Array.isArray(errors) || errors.length)) || !Array.isArray(calendar?.weeks)) {
-    throw new Error("GitHub returned an incomplete calendar");
-  }
+  const valid = (errors === undefined || (Array.isArray(errors) && errors.length === 0))
+    && Array.isArray(calendar?.weeks);
+  report("graphql_validation", { valid });
+  if (!valid) throw new Error("GitHub returned an incomplete calendar");
   const snapshot = parseSnapshot({
     login: user.login,
     status: "ok",
@@ -81,6 +80,7 @@ async function fetchGitHub(token) {
       }))
       : null),
   });
+  report("snapshot_validation", { valid: Boolean(snapshot) });
   if (!snapshot) throw new Error("GitHub returned an invalid calendar");
   return snapshot;
 }
@@ -99,11 +99,36 @@ export default {
   },
 
   async scheduled(controller, env) {
-    const store = env.CALENDAR_SNAPSHOTS;
-    const previous = parseSnapshot(await store.get(SNAPSHOT_KEY, "json"));
-    if (previous && Date.parse(previous.fetched_at) >= controller.scheduledTime) return;
-    const snapshot = await fetchGitHub(env.GITHUB_TOKEN);
-    // One writer runs hourly. Never expire or replace the last success on failure.
-    await store.put(SNAPSHOT_KEY, JSON.stringify(snapshot));
+    let stage = "scheduled";
+    const report = (step, fields) => {
+      stage = step;
+      console.info("calendar.refresh", { stage, ...fields });
+    };
+    try {
+      report("scheduled", { scheduledTime: controller.scheduledTime });
+      const store = env.CALENDAR_SNAPSHOTS;
+      const token = env.GITHUB_TOKEN;
+      const hasKv = typeof store?.get === "function" && typeof store?.put === "function";
+      const hasToken = typeof token === "string" && token.length > 0;
+      report("bindings", { kv: hasKv, github: hasToken });
+      if (!hasKv || !hasToken) throw new Error("A calendar binding is unavailable");
+      report("kv_read");
+      const previous = parseSnapshot(await store.get(SNAPSHOT_KEY, "json"));
+      if (previous && Date.parse(previous.fetched_at) >= controller.scheduledTime) {
+        report("duplicate_skipped");
+        return;
+      }
+      const snapshot = await fetchGitHub(token, report);
+      // One writer runs hourly. Never expire or replace the last success on failure.
+      report("kv_write");
+      await store.put(SNAPSHOT_KEY, JSON.stringify(snapshot));
+      report("kv_write_complete", { fetchedAt: snapshot.fetched_at });
+    } catch (error) {
+      const name = error?.name;
+      const kind = ["AbortError", "TimeoutError", "SyntaxError", "TypeError"].includes(name) ? name : "Error";
+      // Runtime errors and upstream responses can contain request details. Report only fixed fields.
+      console.error("calendar.refresh.failed", { stage, kind });
+      throw new Error(`GitHub calendar refresh failed at ${stage} (${kind})`);
+    }
   },
 };

@@ -94,6 +94,7 @@ test("cron reads official GitHub, persists a complete snapshot, and skips repeat
   const upstream = t.mock.method(globalThis, "fetch", async (url, options) => {
     assert.equal(url, "https://api.github.com/graphql");
     assert.equal(options.method, "POST");
+    assert.equal(options.redirect, "manual");
     assert.equal(options.headers.Authorization, "Bearer fixture-token");
     assert.ok(options.signal instanceof AbortSignal);
     assert.equal(JSON.parse(options.body).variables.login, "orivstelq");
@@ -119,6 +120,7 @@ test("cron reads official GitHub, persists a complete snapshot, and skips repeat
 
 for (const [name, failure] of [
   ["timeout", () => Promise.reject(new DOMException("upstream did not respond", "TimeoutError"))],
+  ["redirect", () => new Response(null, { status: 302, headers: { Location: "https://redirect.invalid" } })],
   ["rate limit", () => new Response(null, { status: 429 })],
   ["GraphQL rate limit", () => Response.json({ errors: [{ type: "RATE_LIMITED" }] })],
   ["outage", () => new Response(null, { status: 503 })],
@@ -136,6 +138,24 @@ for (const [name, failure] of [
     assert.equal(upstream.mock.callCount(), 1);
   });
 }
+
+test("cron reports a rejected upstream response without logging its contents or credentials", async (t) => {
+  const store = kv(seed);
+  const env = { CALENDAR_SNAPSHOTS: store, GITHUB_TOKEN: "fixture-private-token" };
+  const info = t.mock.method(console, "info", () => {});
+  const errors = t.mock.method(console, "error", () => {});
+  t.mock.method(globalThis, "fetch", async () => Response.json({
+    message: "upstream-private-body",
+  }, { status: 401 }));
+  await assert.rejects(worker.scheduled({ scheduledTime: Date.now() }, env), /github_http/);
+  assert.equal(store.writes(), 0);
+  assert.deepEqual(info.mock.calls.map(({ arguments: args }) => args[1].stage),
+    ["scheduled", "bindings", "kv_read", "github_request", "github_http"]);
+  assert.equal(info.mock.calls.at(-1).arguments[1].status, 401);
+  assert.deepEqual(errors.mock.calls[0].arguments, ["calendar.refresh.failed", { stage: "github_http", kind: "Error" }]);
+  const serialized = JSON.stringify([...info.mock.calls, ...errors.mock.calls].map(({ arguments: args }) => args));
+  assert.doesNotMatch(serialized, /fixture-private-token|upstream-private-body|Authorization/);
+});
 
 test("public reader returns no synthetic graph on an empty or unreachable durable store", async () => {
   const request = new Request(snapshotUrl);

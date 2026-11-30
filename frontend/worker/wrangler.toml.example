@@ -11,6 +11,17 @@ zone_name = "sidbajoji.dev"
 [triggers]
 crons = ["17 * * * *"]
 
+[observability]
+enabled = true
+
+[observability.logs]
+enabled = true
+invocation_logs = false
+head_sampling_rate = 1
+
+[observability.traces]
+enabled = false
+
 [[kv_namespaces]]
 binding = "CALENDAR_SNAPSHOTS"
 id = "<production namespace ID>"
