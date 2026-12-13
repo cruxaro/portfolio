@@ -170,9 +170,9 @@ export const projects = [
     dates: "2026",
     tone: "lav",
     logo: null,
-    liveUrl: null, // add only once a deployed URL is confirmed
-    repoUrl: "https://github.com/orivstelq/studyspace",
-    status: "Source code on GitHub",
+    liveUrl: "https://studyspace-staging.vercel.app/",
+    liveLabel: "Open staging demo",
+    status: "Public staging demo",
     headline: ["Find your", "study", "spot."],
     intro:
       "StudySpace helps students discover places to study, compare available amenities, save useful locations, and find spaces that match their preferences.",

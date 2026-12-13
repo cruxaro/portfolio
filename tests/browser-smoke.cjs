@@ -111,6 +111,20 @@ async function smoke() {
         }
       });
 
+      await check(`current GitHub profile and signed-out StudySpace staging link at ${width}px`, async () => {
+        await visit(page, "/", "home-page");
+        assert.equal(await page.getByTestId("footer-github-icon").getAttribute("href"), "https://github.com/cruxaro");
+        const structured = JSON.parse(await page.locator('script[type="application/ld+json"]').first().textContent());
+        assert.deepEqual(structured["@graph"].find((node) => node["@type"] === "Person").sameAs,
+          ["https://github.com/cruxaro"]);
+
+        await visit(page, "/projects/studyspace", "case-study-studyspace");
+        const staging = page.getByTestId("case-live-demo-button");
+        assert.equal(await staging.getAttribute("href"), "https://studyspace-staging.vercel.app/");
+        assert.equal((await staging.textContent()).trim(), "Open staging demo");
+        assert.equal(await page.getByTestId("case-repo-button").count(), 0);
+      });
+
       await check(`ordered gallery expansion, 23 image decodes and HD portrait at ${width}px`, async () => {
         await visit(page, "/", "home-page");
         const portrait = page.getByTestId("intro-portrait").getByRole("img", { name: "Photograph of Sidharth Bajoji" });
