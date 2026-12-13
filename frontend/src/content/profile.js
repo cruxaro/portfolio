@@ -1,6 +1,8 @@
 // Single source of truth for every personal fact on the site (from the supplied resume).
 // Rule: no em or en dashes anywhere. Use "-" only.
 
+import seo from "./seo.json";
+
 export const profile = {
   name: "Sidharth Bajoji",
   firstName: "Sidharth",
@@ -8,7 +10,7 @@ export const profile = {
   positioning: "Software Developer | Data Engineering | Applied AI",
   location: "Austin, Texas",
   email: "sidharthbajoji@gmail.com",
-  github: { handle: "orivstelq", url: "https://github.com/orivstelq" },
+  github: { handle: new URL(seo.githubProfile).pathname.slice(1), url: seo.githubProfile },
   resumeUrl: "/resume/Sidharth_AI_ML_Resume.pdf", // approved public PDF, served unchanged
   experienceNote: "3+ years of combined experience",
   summary: [

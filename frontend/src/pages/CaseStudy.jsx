@@ -30,7 +30,7 @@ const Hero = ({ p }) => {
         <RiseHeadline className="mt-6 text-[clamp(3.2rem,9vw,8.5rem)]" lines={[[a], [{ it: b }, c]]} testId="case-hero-title" />
         <p className="mx-auto mt-7 max-w-2xl text-lg text-beige/80 sm:text-xl">{p.intro}</p>
         <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
-          {p.liveUrl && <Pill href={p.liveUrl} testId="case-live-demo-button">Open the live demo</Pill>}
+          {p.liveUrl && <Pill href={p.liveUrl} testId="case-live-demo-button">{p.liveLabel ?? "Open the live demo"}</Pill>}
           {p.repoUrl && <Pill href={p.repoUrl} tone={p.liveUrl ? "white" : "sun"} testId="case-repo-button">View the repository</Pill>}
           <span className="text-sm text-beige/60">{p.status}</span>
         </div>

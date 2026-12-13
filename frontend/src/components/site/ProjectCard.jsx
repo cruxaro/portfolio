@@ -59,7 +59,7 @@ export const ProjectCard = ({ project, stackIndex = 0 }) => {
             </Pill>
             {project.liveUrl && (
               <Pill href={project.liveUrl} tone="ghost" testId={`project-card-${project.slug}-live-demo-button`}>
-                Live demo
+                {project.liveLabel ?? "Live demo"}
               </Pill>
             )}
             {project.repoUrl && (

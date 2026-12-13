@@ -1,11 +1,11 @@
-const { origin, image, routes } = require("../content/seo.json");
+const { origin, image, githubProfile, routes } = require("../content/seo.json");
 const homeUrl = origin + "/";
 const person = homeUrl + "#person";
 const website = homeUrl + "#website";
 const profileGraph = {
   "@context": "https://schema.org",
   "@graph": [
-    { "@type": "Person", "@id": person, name: "Sidharth Bajoji", jobTitle: "Software Developer", url: homeUrl, sameAs: ["https://github.com/orivstelq"] },
+    { "@type": "Person", "@id": person, name: "Sidharth Bajoji", jobTitle: "Software Developer", url: homeUrl, sameAs: [githubProfile] },
     { "@type": "ProfilePage", "@id": homeUrl + "#profile", url: homeUrl, mainEntity: { "@id": person }, isPartOf: { "@id": website } },
     { "@type": "WebSite", "@id": website, url: homeUrl, name: "Sidharth Bajoji", inLanguage: "en" },
   ],

@@ -1,6 +1,7 @@
 {
   "origin": "https://sidbajoji.dev",
   "image": "/og-image.jpg",
+  "githubProfile": "https://github.com/cruxaro",
   "routes": {
     "/": ["Sidharth Bajoji | Software Developer, Data Engineering, Applied AI", "Sidharth Bajoji, software developer in Austin, Texas, working across backend engineering, data engineering and applied AI. Featured work includes BevSense, Unlink and StudySpace."],
     "/projects": ["Projects | Sidharth Bajoji", "Explore Sidharth Bajoji’s software projects and collaborations, including BevSense, Unlink, StudySpace, Enigma Machine and MonkFish."],

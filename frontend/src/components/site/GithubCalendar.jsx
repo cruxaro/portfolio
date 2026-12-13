@@ -4,8 +4,9 @@ import axios from "axios";
 import { format, parseISO } from "date-fns";
 import { Github, RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { profile } from "@/content/profile";
 import {
-  embeddedSnapshot, newerSnapshot, parseSnapshot, SNAPSHOT_INTERVAL_MS, SNAPSHOT_LOGIN, SNAPSHOT_PATH,
+  embeddedSnapshot, newerSnapshot, parseSnapshot, SNAPSHOT_INTERVAL_MS, SNAPSHOT_PATH,
 } from "@/lib/githubCalendar";
 
 const QUERY_KEY = ["github-contribution-snapshot"];
@@ -93,13 +94,13 @@ export const GithubCalendar = () => {
     if (scroller.current) scroller.current.scrollLeft = scroller.current.scrollWidth;
   }, [hasSnapshot]);
 
-  const profileUrl = data?.profile_url || `https://github.com/${SNAPSHOT_LOGIN}`;
-
   return (
     <div className="rounded-[28px] bg-paper-2 p-6 sm:p-10" data-testid="github-calendar">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="eyebrow text-ink/75">Last 12 months on GitHub</p>
+          <p className="eyebrow text-ink/75">
+            {data ? `12-month snapshot from @${data.login}` : "GitHub contributions"}
+          </p>
           <p className="display mt-2 text-5xl sm:text-6xl" data-testid="github-calendar-total">
             {data ? (
               <>
@@ -109,8 +110,8 @@ export const GithubCalendar = () => {
             ) : null}
           </p>
         </div>
-        <a href={profileUrl} target="_blank" rel="noopener noreferrer" className="pill bg-coal text-beige" data-testid="github-calendar-profile-link">
-          <Github className="h-4 w-4" /> @{SNAPSHOT_LOGIN}
+        <a href={profile.github.url} target="_blank" rel="noopener noreferrer" className="pill bg-coal text-beige" data-testid="github-calendar-profile-link">
+          <Github className="h-4 w-4" /> @{profile.github.handle}
         </a>
       </div>
 
@@ -123,7 +124,7 @@ export const GithubCalendar = () => {
             </div>
           ) : (
             <p className="grid min-h-[120px] place-items-center text-center text-[15px]" data-testid="github-calendar-unavailable">
-              Contribution history is available on my GitHub profile.
+              View my current GitHub profile for recent activity.
             </p>
           )}
         </div>
