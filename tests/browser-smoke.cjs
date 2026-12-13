@@ -125,6 +125,13 @@ async function smoke() {
         assert.equal(await page.getByTestId("case-repo-button").count(), 0);
       });
 
+      await check(`Counterlap demo link on the projects page at ${width}px`, async () => {
+        await visit(page, "/projects", "projects-page");
+        const demo = page.getByRole("link", { name: "Open Counterlap demo" });
+        await demo.scrollIntoViewIfNeeded();
+        assert.equal(await demo.getAttribute("href"), "https://counterlap.sidbajoji.dev/");
+      });
+
       await check(`ordered gallery expansion, 23 image decodes and HD portrait at ${width}px`, async () => {
         await visit(page, "/", "home-page");
         const portrait = page.getByTestId("intro-portrait").getByRole("img", { name: "Photograph of Sidharth Bajoji" });
