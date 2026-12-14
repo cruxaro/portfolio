@@ -1,6 +1,6 @@
 # Sidharth Bajoji's portfolio
 
-React single-page portfolio served by Cloudflare Pages. The contribution calendar starts from a saved GitHub snapshot. A scheduled Worker publishes updates, and the legacy FastAPI service runs on Render. [Live site](https://sidbajoji.dev) · [Production runbook](docs/DEPLOYMENT.md)
+This repository preserves the earlier React portfolio. The live site runs the later Astro version. The legacy implementation includes a GitHub snapshot, scheduled Worker and FastAPI backend. [Live site](https://sidbajoji.dev) · [Production runbook](docs/DEPLOYMENT.md)
 
 [Architecture](docs/ARCHITECTURE.md) · [Design](docs/DESIGN_SYSTEM.md) · [Features](docs/FEATURES.md) · [Assets](docs/ASSETS.md) · [Security](docs/SECURITY.md) · [Hosting](docs/DEPLOYMENT.md) · [Known issues](docs/KNOWN_ISSUES.md) · [Changelog](CHANGELOG.md)
 
